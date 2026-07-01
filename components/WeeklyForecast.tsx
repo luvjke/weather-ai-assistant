@@ -1,3 +1,4 @@
+import { getSkyState } from "@/lib/sky";
 import { describeWeatherCode } from "@/lib/weatherCodes";
 import type { ForecastData, Recommendation } from "@/types";
 
@@ -8,36 +9,59 @@ interface WeeklyForecastProps {
   highlightedSlot?: HighlightedSlot | null;
 }
 
+interface HourPoint {
+  time: string;
+  hour: string;
+  hourNumber: number;
+  temperature: number;
+  weatherCode: number;
+}
+
 interface DayGroup {
   date: string;
-  hours: {
-    time: string;
-    hour: string;
-    temperature: number;
-    precipitationProbability: number;
-    windSpeed: number;
-    weatherCode: number;
-  }[];
+  label: string;
+  hours: HourPoint[];
+  min: number;
+  max: number;
+}
+
+function formatDayLabel(date: string): string {
+  const parsed = new Date(`${date}T00:00:00`);
+  return new Intl.DateTimeFormat("ru-RU", {
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+  })
+    .format(parsed)
+    .replace(",", "");
 }
 
 function groupByDay(forecast: ForecastData): DayGroup[] {
-  const { time, temperature, precipitationProbability, windSpeed, weatherCode } =
-    forecast.hourly;
+  const { time, temperature, weatherCode } = forecast.hourly;
   const groups = new Map<string, DayGroup>();
 
   time.forEach((isoTime, index) => {
-    const [date, hour] = isoTime.split("T");
+    const [date, hourPart] = isoTime.split("T");
     if (!groups.has(date)) {
-      groups.set(date, { date, hours: [] });
+      groups.set(date, {
+        date,
+        label: formatDayLabel(date),
+        hours: [],
+        min: Infinity,
+        max: -Infinity,
+      });
     }
-    groups.get(date)!.hours.push({
+    const group = groups.get(date)!;
+    const temperatureAtHour = temperature[index];
+    group.hours.push({
       time: isoTime,
-      hour: hour.slice(0, 5),
-      temperature: temperature[index],
-      precipitationProbability: precipitationProbability[index],
-      windSpeed: windSpeed[index],
+      hour: hourPart.slice(0, 5),
+      hourNumber: parseInt(hourPart.slice(0, 2), 10),
+      temperature: temperatureAtHour,
       weatherCode: weatherCode[index],
     });
+    group.min = Math.min(group.min, temperatureAtHour);
+    group.max = Math.max(group.max, temperatureAtHour);
   });
 
   return Array.from(groups.values());
@@ -58,28 +82,38 @@ export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProp
   const days = groupByDay(forecast);
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-7">
+    <section className="glass-panel space-y-3 rounded-2xl p-4 sm:p-5">
       {days.map((day) => (
-        <div key={day.date} className="rounded border border-gray-200 p-3">
-          <h3 className="mb-2 font-semibold">{day.date}</h3>
-          <ul className="space-y-1 text-sm">
+        <div
+          key={day.date}
+          className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4"
+        >
+          <div className="flex shrink-0 items-baseline justify-between gap-2 sm:w-24 sm:flex-col sm:items-start sm:gap-0">
+            <span className="font-body text-sm font-medium capitalize">{day.label}</span>
+            <span className="font-data text-xs text-[var(--glass-fg-muted)]">
+              {Math.round(day.min)}–{Math.round(day.max)}°
+            </span>
+          </div>
+          <div className="flex flex-1 gap-[2px]">
             {day.hours.map((hour) => (
-              <li
+              <div
                 key={hour.time}
                 data-testid={`hour-${hour.time}`}
+                title={`${hour.hour} · ${Math.round(hour.temperature)}° · ${describeWeatherCode(hour.weatherCode)}`}
                 className={
-                  isHourHighlighted(hour.hour, day.date, highlightedSlot)
-                    ? "rounded bg-yellow-200 px-1"
-                    : "px-1"
+                  "h-6 flex-1 rounded-sm transition-transform hover:scale-y-125" +
+                  (isHourHighlighted(hour.hour, day.date, highlightedSlot)
+                    ? " swatch-highlighted"
+                    : "")
                 }
-              >
-                {hour.hour} — {hour.temperature}°C, осадки {hour.precipitationProbability}%,
-                ветер {hour.windSpeed} км/ч, {describeWeatherCode(hour.weatherCode)}
-              </li>
+                style={{
+                  backgroundColor: getSkyState(hour.weatherCode, hour.hourNumber).swatchColor,
+                }}
+              />
             ))}
-          </ul>
+          </div>
         </div>
       ))}
-    </div>
+    </section>
   );
 }

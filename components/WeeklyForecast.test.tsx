@@ -15,14 +15,25 @@ const forecast: ForecastData = {
 };
 
 describe("WeeklyForecast", () => {
-  it("groups hours under their day and shows hourly details", () => {
+  it("groups hours under their day, one row per day", () => {
     render(<WeeklyForecast forecast={forecast} />);
 
-    expect(screen.getByText("2026-07-01")).toBeInTheDocument();
-    expect(screen.getByText("2026-07-02")).toBeInTheDocument();
-    expect(
-      screen.getByText("15:00 — 22.5°C, осадки 0%, ветер 10 км/ч, преимущественно ясно")
-    ).toBeInTheDocument();
+    expect(screen.getByText(/01\.07/)).toBeInTheDocument();
+    expect(screen.getByText(/02\.07/)).toBeInTheDocument();
+  });
+
+  it("renders an hour swatch for every hourly data point, with an accessible tooltip", () => {
+    render(<WeeklyForecast forecast={forecast} />);
+
+    const swatch = screen.getByTestId("hour-2026-07-01T15:00");
+    expect(swatch).toHaveAttribute("title", "15:00 · 23° · преимущественно ясно");
+  });
+
+  it("shows the min/max temperature for each day", () => {
+    render(<WeeklyForecast forecast={forecast} />);
+
+    expect(screen.getByText("23–23°")).toBeInTheDocument();
+    expect(screen.getByText("19–19°")).toBeInTheDocument();
   });
 
   it("highlights the recommended slot", () => {
@@ -33,8 +44,8 @@ describe("WeeklyForecast", () => {
       />
     );
 
-    expect(screen.getByTestId("hour-2026-07-01T15:00")).toHaveClass("bg-yellow-200");
-    expect(screen.getByTestId("hour-2026-07-01T16:00")).not.toHaveClass("bg-yellow-200");
+    expect(screen.getByTestId("hour-2026-07-01T15:00")).toHaveClass("swatch-highlighted");
+    expect(screen.getByTestId("hour-2026-07-01T16:00")).not.toHaveClass("swatch-highlighted");
   });
 
   it("does not highlight hours on other days", () => {
@@ -45,6 +56,6 @@ describe("WeeklyForecast", () => {
       />
     );
 
-    expect(screen.getByTestId("hour-2026-07-02T15:00")).not.toHaveClass("bg-yellow-200");
+    expect(screen.getByTestId("hour-2026-07-02T15:00")).not.toHaveClass("swatch-highlighted");
   });
 });

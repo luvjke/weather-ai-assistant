@@ -14,28 +14,32 @@ export function RecommendationCard({
   loading = false,
 }: RecommendationCardProps) {
   if (loading) {
-    return <p className="text-sm text-gray-500">Подбираю время...</p>;
+    return (
+      <p className="font-data text-sm text-[var(--glass-fg-muted)]">Подбираю время...</p>
+    );
   }
 
   if (error) {
-    return <p className="text-sm text-red-600">{error}</p>;
+    return <p className="glass-panel rounded-2xl px-4 py-3 text-sm">{error}</p>;
   }
 
   if (recommendation) {
     return (
-      <div className="rounded border border-green-300 bg-green-50 p-4">
-        <p className="font-semibold">
+      <div className="glass-panel recommendation-glow rounded-2xl border-[var(--accent-solar)]/60 p-5">
+        <p className="font-display text-2xl font-medium">
           {recommendation.day}, {recommendation.startTime}–{recommendation.endTime}
         </p>
-        <p className="mt-1 text-sm">{recommendation.reasoning}</p>
+        <p className="font-body mt-2 text-sm text-[var(--glass-fg-muted)]">
+          {recommendation.reasoning}
+        </p>
       </div>
     );
   }
 
   if (rawText) {
     return (
-      <div className="rounded border border-gray-300 bg-gray-50 p-4">
-        <p className="text-sm">{rawText}</p>
+      <div className="glass-panel rounded-2xl p-5">
+        <p className="font-body text-sm">{rawText}</p>
       </div>
     );
   }

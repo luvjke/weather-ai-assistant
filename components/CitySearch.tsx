@@ -38,32 +38,36 @@ export function CitySearch({ onSelect }: CitySearchProps) {
   }
 
   return (
-    <div>
-      <form onSubmit={handleSearch} className="flex gap-2">
+    <div className="relative">
+      <form onSubmit={handleSearch} className="glass-panel flex gap-1.5 rounded-full p-1.5">
         <input
           type="text"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Введите город"
-          className="flex-1 rounded border border-gray-300 px-3 py-2"
+          className="font-body min-w-0 flex-1 bg-transparent px-3 py-1.5 text-sm placeholder:text-[var(--glass-fg-muted)] focus:outline-none"
         />
         <button
           type="submit"
           disabled={isSearching}
-          className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+          className="font-body shrink-0 rounded-full bg-[var(--accent-solar)] px-4 py-1.5 text-sm font-medium text-[#14151a] transition-opacity disabled:opacity-50"
         >
           Найти
         </button>
       </form>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && (
+        <p className="font-body absolute left-3 top-full mt-1.5 text-xs text-[var(--glass-fg-muted)]">
+          {error}
+        </p>
+      )}
       {results.length > 0 && (
-        <ul className="mt-2 divide-y divide-gray-200 rounded border border-gray-200">
+        <ul className="glass-panel absolute top-full z-10 mt-2 w-full divide-y divide-[var(--glass-border)] overflow-hidden rounded-2xl">
           {results.map((city) => (
             <li key={city.id}>
               <button
                 type="button"
                 onClick={() => handleSelect(city)}
-                className="w-full px-3 py-2 text-left hover:bg-gray-100"
+                className="font-body w-full px-4 py-2 text-left text-sm transition-colors hover:bg-[var(--glass-border)]"
               >
                 {city.name}
                 {city.admin1 ? `, ${city.admin1}` : ""}, {city.country}

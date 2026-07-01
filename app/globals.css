@@ -1,26 +1,111 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --accent-solar: #ffb457;
+  --accent-storm: #7c5cff;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Glass tint buckets: swapped at runtime via data-glass on the panel root,
+   driven by the computed luminance of the current sky state. */
+[data-glass="light"] {
+  --glass-bg: rgba(255, 255, 255, 0.18);
+  --glass-border: rgba(255, 255, 255, 0.4);
+  --glass-fg: #14151a;
+  --glass-fg-muted: rgba(20, 21, 26, 0.68);
+  --glass-shadow: rgba(20, 21, 26, 0.14);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+[data-glass="dark"] {
+  --glass-bg: rgba(8, 10, 18, 0.4);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-fg: #f6f5f2;
+  --glass-fg-muted: rgba(246, 245, 242, 0.72);
+  --glass-shadow: rgba(0, 0, 0, 0.35);
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+}
+
+.font-body {
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+.font-data {
+  font-family: var(--font-data), ui-monospace, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--glass-fg);
+}
+
+::selection {
+  background: var(--accent-solar);
+  color: #14151a;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-solar);
+  outline-offset: 2px;
+}
+
+.glass-panel {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--glass-fg);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: 0 8px 32px var(--glass-shadow);
+}
+
+.sky-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
+.sky-layer--fade {
+  animation: sky-fade-in 1.4s ease forwards;
+}
+
+@keyframes sky-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-layer--fade {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-solar) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent-solar) 0%, transparent);
+  }
+}
+
+.recommendation-glow {
+  animation: glow-pulse 1.8s ease-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recommendation-glow {
+    animation: none;
+  }
+}
+
+.swatch-highlighted {
+  outline: 2px solid var(--accent-solar);
+  outline-offset: 1px;
+  transform: scaleY(1.4);
 }

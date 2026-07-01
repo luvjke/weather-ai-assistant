@@ -61,7 +61,7 @@ describe("Home page", () => {
     fireEvent.click(await screen.findByText("Berlin, Berlin, Germany"));
 
     await waitFor(() => {
-      expect(screen.getByText("2026-07-01")).toBeInTheDocument();
+      expect(screen.getByText(/01\.07/)).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByPlaceholderText(/Что хотите сделать/), {

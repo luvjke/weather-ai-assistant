@@ -20,19 +20,19 @@ export function ActivityForm({ onSubmit, disabled = false }: ActivityFormProps) 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex gap-2">
+    <form onSubmit={handleSubmit} className="glass-panel flex gap-1.5 rounded-full p-1.5">
       <input
         type="text"
         value={activity}
         onChange={(event) => setActivity(event.target.value)}
         placeholder="Что хотите сделать? Например: покататься на велосипеде"
-        className="flex-1 rounded border border-gray-300 px-3 py-2"
+        className="font-body min-w-0 flex-1 bg-transparent px-3 py-1.5 text-sm placeholder:text-[var(--glass-fg-muted)] focus:outline-none"
         disabled={disabled}
       />
       <button
         type="submit"
         disabled={disabled || activity.trim().length === 0}
-        className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+        className="font-body shrink-0 rounded-full bg-[var(--accent-solar)] px-4 py-1.5 text-sm font-medium text-[#14151a] transition-opacity disabled:opacity-50"
       >
         Подобрать время
       </button>

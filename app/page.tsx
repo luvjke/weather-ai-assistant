@@ -1,14 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CitySearch } from "@/components/CitySearch";
 import { WeeklyForecast } from "@/components/WeeklyForecast";
 import { ActivityForm } from "@/components/ActivityForm";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { getForecast } from "@/lib/openMeteo";
+import { describeWeatherCode } from "@/lib/weatherCodes";
+import { getSkyState, getLocalHour, findNearestHourIndex } from "@/lib/sky";
 import type { City, ForecastData, Recommendation, RecommendationResult } from "@/types";
 
+const DEFAULT_GRADIENT = "linear-gradient(180deg, #2a3a68 0%, #6b5a8f 55%, #c98a72 100%)";
+
 export default function Home() {
+  const [city, setCity] = useState<City | null>(null);
   const [forecast, setForecast] = useState<ForecastData | null>(null);
   const [forecastError, setForecastError] = useState<string | null>(null);
   const [isLoadingForecast, setIsLoadingForecast] = useState(false);
@@ -18,7 +23,33 @@ export default function Home() {
   const [recommendationError, setRecommendationError] = useState<string | null>(null);
   const [isLoadingRecommendation, setIsLoadingRecommendation] = useState(false);
 
+  const now = useMemo(() => {
+    if (!city || !forecast) return null;
+    const index = findNearestHourIndex(forecast.hourly.time, city.timezone);
+    return {
+      hour: getLocalHour(city.timezone),
+      weatherCode: forecast.hourly.weatherCode[index],
+      temperature: forecast.hourly.temperature[index],
+    };
+  }, [city, forecast]);
+
+  const skyState = useMemo(
+    () => (now ? getSkyState(now.weatherCode, now.hour) : null),
+    [now]
+  );
+
+  const [skyLayers, setSkyLayers] = useState({ base: DEFAULT_GRADIENT, top: DEFAULT_GRADIENT });
+
+  // Adjusted during render (not an effect): when the sky changes, remember the
+  // previous gradient so the new one can cross-fade in over it.
+  if (skyState && skyLayers.top !== skyState.gradient) {
+    setSkyLayers({ base: skyLayers.top, top: skyState.gradient });
+  }
+
+  const glassTint = skyState?.glassTint ?? "dark";
+
   async function handleCitySelect(selectedCity: City) {
+    setCity(selectedCity);
     setForecast(null);
     setForecastError(null);
     setRecommendation(null);
@@ -68,23 +99,65 @@ export default function Home() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-6">
-      <h1 className="text-2xl font-bold">AI-ассистент по погоде</h1>
-      <CitySearch onSelect={handleCitySelect} />
-      {forecastError && <p className="text-sm text-red-600">{forecastError}</p>}
-      {isLoadingForecast && <p className="text-sm text-gray-500">Загружаю прогноз...</p>}
-      {forecast && (
-        <>
-          <WeeklyForecast forecast={forecast} highlightedSlot={recommendation} />
-          <ActivityForm onSubmit={handleActivitySubmit} disabled={isLoadingRecommendation} />
-          <RecommendationCard
-            recommendation={recommendation}
-            rawText={recommendationRawText}
-            error={recommendationError}
-            loading={isLoadingRecommendation}
-          />
-        </>
-      )}
-    </main>
+    <div data-glass={glassTint} className="min-h-full">
+      <div className="sky-layer" style={{ backgroundImage: skyLayers.base }} />
+      <div
+        key={skyLayers.top}
+        className="sky-layer sky-layer--fade"
+        style={{ backgroundImage: skyLayers.top }}
+      />
+
+      <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-8 px-5 py-8 sm:px-8 sm:py-12">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <p className="font-data text-xs uppercase tracking-[0.2em] text-[var(--glass-fg-muted)]">
+            ° ассистент по погоде
+          </p>
+          <div className="w-full sm:w-80">
+            <CitySearch onSelect={handleCitySelect} />
+          </div>
+        </header>
+
+        {forecastError && (
+          <p className="glass-panel rounded-2xl px-4 py-3 text-sm">{forecastError}</p>
+        )}
+        {isLoadingForecast && (
+          <p className="font-data text-sm text-[var(--glass-fg-muted)]">Загружаю прогноз…</p>
+        )}
+
+        {city && forecast && now && (
+          <>
+            <section className="space-y-1">
+              <h1 className="font-display text-5xl font-medium leading-[1.05] sm:text-7xl">
+                {city.name}
+              </h1>
+              <p className="font-display text-xl italic text-[var(--glass-fg-muted)] sm:text-2xl">
+                {describeWeatherCode(now.weatherCode)} · {Math.round(now.temperature)}°
+              </p>
+              <p className="font-data text-xs uppercase tracking-[0.15em] text-[var(--glass-fg-muted)]">
+                сейчас, {String(now.hour).padStart(2, "0")}:00
+              </p>
+            </section>
+
+            <WeeklyForecast forecast={forecast} highlightedSlot={recommendation} />
+
+            <section className="space-y-3">
+              <p className="font-display text-lg italic text-[var(--glass-fg-muted)]">
+                Что хотите сделать?
+              </p>
+              <ActivityForm
+                onSubmit={handleActivitySubmit}
+                disabled={isLoadingRecommendation}
+              />
+              <RecommendationCard
+                recommendation={recommendation}
+                rawText={recommendationRawText}
+                error={recommendationError}
+                loading={isLoadingRecommendation}
+              />
+            </section>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
