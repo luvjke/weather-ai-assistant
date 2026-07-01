@@ -6,7 +6,7 @@
 
 ## Стек
 
-- Next.js 15 (App Router), React 19, TypeScript 5, Tailwind CSS
+- Next.js 16 (App Router), React 19, TypeScript 5, Tailwind CSS
 - Погода: [Open-Meteo](https://open-meteo.com/) (бесплатно, без API-ключа)
 - AI: [Groq](https://console.groq.com/) Chat Completions API (бесплатный тариф)
 

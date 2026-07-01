@@ -7,6 +7,9 @@ interface RecommendRequestBody {
   forecast?: unknown;
 }
 
+const MAX_ACTIVITY_LENGTH = 500;
+const MAX_HOURLY_ENTRIES = 200;
+
 function isForecastData(value: unknown): value is ForecastData {
   if (typeof value !== "object" || value === null) {
     return false;
@@ -28,6 +31,18 @@ function isForecastData(value: unknown): value is ForecastData {
   );
 }
 
+// Assumes isForecastData(value) already returned true — only checks size, not shape.
+function isReasonablySizedForecast(forecast: ForecastData): boolean {
+  const { hourly } = forecast;
+  return (
+    hourly.time.length <= MAX_HOURLY_ENTRIES &&
+    hourly.temperature.length <= MAX_HOURLY_ENTRIES &&
+    hourly.precipitationProbability.length <= MAX_HOURLY_ENTRIES &&
+    hourly.windSpeed.length <= MAX_HOURLY_ENTRIES &&
+    hourly.weatherCode.length <= MAX_HOURLY_ENTRIES
+  );
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
   let body: RecommendRequestBody;
   try {
@@ -45,9 +60,25 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  if (activity.length > MAX_ACTIVITY_LENGTH) {
+    return NextResponse.json(
+      { error: `Field 'activity' must not exceed ${MAX_ACTIVITY_LENGTH} characters` },
+      { status: 400 }
+    );
+  }
+
   if (!isForecastData(forecast)) {
     return NextResponse.json(
       { error: "Field 'forecast' is missing or malformed" },
+      { status: 400 }
+    );
+  }
+
+  if (!isReasonablySizedForecast(forecast)) {
+    return NextResponse.json(
+      {
+        error: `Field 'forecast.hourly' arrays must not exceed ${MAX_HOURLY_ENTRIES} entries`,
+      },
       { status: 400 }
     );
   }
@@ -56,9 +87,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const result = await getRecommendation(activity, forecast);
     return NextResponse.json(result);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
+    console.error("getRecommendation failed:", error);
     return NextResponse.json(
-      { error: `AI временно недоступен: ${message}` },
+      { error: "AI временно недоступен, попробуйте позже" },
       { status: 502 }
     );
   }
