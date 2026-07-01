@@ -5,13 +5,10 @@ import { Loader2, Search } from "lucide-react";
 import { searchCity } from "@/lib/openMeteo";
 import { useDebounce } from "@/lib/useDebounce";
 import type { City } from "@/types";
+import type { CitySearchProps } from "./CitySearch.props";
 
 const MIN_QUERY_LENGTH = 2;
 const DEBOUNCE_MS = 500;
-
-interface CitySearchProps {
-  onSelect: (city: City) => void;
-}
 
 export function CitySearch({ onSelect }: CitySearchProps) {
   const [query, setQuery] = useState("");

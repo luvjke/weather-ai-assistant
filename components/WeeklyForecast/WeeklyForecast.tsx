@@ -1,14 +1,8 @@
 import { Cloud, CloudLightning, CloudRain, CloudSnow, Droplets, Moon, Sun } from "lucide-react";
 import { getSkyState, isLightColor, type Daypart, type SkyCondition } from "@/lib/sky";
 import { describeWeatherCode } from "@/lib/weatherCodes";
-import type { ForecastData, Recommendation } from "@/types";
-
-type HighlightedSlot = Recommendation;
-
-interface WeeklyForecastProps {
-  forecast: ForecastData;
-  highlightedSlot?: HighlightedSlot | null;
-}
+import type { ForecastData } from "@/types";
+import type { WeeklyForecastProps } from "./WeeklyForecast.props";
 
 interface HourPoint {
   time: string;

@@ -1,11 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-
-interface ActivityFormProps {
-  onSubmit: (activity: string) => void;
-  disabled?: boolean;
-}
+import type { ActivityFormProps } from "./ActivityForm.props";
 
 export function ActivityForm({ onSubmit, disabled = false }: ActivityFormProps) {
   const [activity, setActivity] = useState("");

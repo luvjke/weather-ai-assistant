@@ -1,11 +1,4 @@
-import type { Recommendation } from "@/types";
-
-interface RecommendationCardProps {
-  recommendation?: Recommendation | null;
-  rawText?: string | null;
-  error?: string | null;
-  loading?: boolean;
-}
+import type { RecommendationCardProps } from "./RecommendationCard.props";
 
 export function RecommendationCard({
   recommendation,
