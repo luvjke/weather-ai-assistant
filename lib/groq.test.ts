@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   formatForecastForPrompt,
   buildSystemPrompt,
+  buildActivitiesMessage,
   parseRecommendation,
-  getRecommendation,
+  parseBatchRecommendations,
+  getRecommendations,
 } from "./groq";
 import type { ForecastData } from "@/types";
 
@@ -30,14 +32,27 @@ describe("formatForecastForPrompt", () => {
 });
 
 describe("buildSystemPrompt", () => {
-  it("includes the forecast text and JSON format instructions", () => {
+  it("includes the forecast text and batch JSON format instructions", () => {
     const prompt = buildSystemPrompt("FORECAST_LINES");
 
     expect(prompt).toContain("FORECAST_LINES");
+    expect(prompt).toContain('"results"');
+    expect(prompt).toContain('"id"');
     expect(prompt).toContain('"day"');
     expect(prompt).toContain('"startTime"');
     expect(prompt).toContain('"endTime"');
     expect(prompt).toContain('"reasoning"');
+  });
+});
+
+describe("buildActivitiesMessage", () => {
+  it("formats each activity as 'id: text' on its own line", () => {
+    const message = buildActivitiesMessage([
+      { id: "a1", text: "покататься на велосипеде" },
+      { id: "a2", text: "сходить в магазин" },
+    ]);
+
+    expect(message).toBe("a1: покататься на велосипеде\na2: сходить в магазин");
   });
 });
 
@@ -86,7 +101,69 @@ describe("parseRecommendation", () => {
   });
 });
 
-describe("getRecommendation", () => {
+describe("parseBatchRecommendations", () => {
+  it("maps each result to its activity id", () => {
+    const raw = JSON.stringify({
+      results: [
+        { id: "a1", day: "2026-07-03", startTime: "15:00", endTime: "17:00", reasoning: "Тепло" },
+        { id: "a2", day: "2026-07-04", startTime: "09:00", endTime: "10:00", reasoning: "Сухо" },
+      ],
+    });
+
+    const results = parseBatchRecommendations(raw, ["a1", "a2"]);
+
+    expect(results).toEqual([
+      {
+        activityId: "a1",
+        type: "structured",
+        recommendation: {
+          day: "2026-07-03",
+          startTime: "15:00",
+          endTime: "17:00",
+          reasoning: "Тепло",
+        },
+      },
+      {
+        activityId: "a2",
+        type: "structured",
+        recommendation: {
+          day: "2026-07-04",
+          startTime: "09:00",
+          endTime: "10:00",
+          reasoning: "Сухо",
+        },
+      },
+    ]);
+  });
+
+  it("marks an activity as an error when its id is missing from the results", () => {
+    const raw = JSON.stringify({
+      results: [
+        { id: "a1", day: "2026-07-03", startTime: "15:00", endTime: "17:00", reasoning: "Тепло" },
+      ],
+    });
+
+    const results = parseBatchRecommendations(raw, ["a1", "a2"]);
+
+    expect(results).toContainEqual({
+      activityId: "a2",
+      type: "error",
+      error: "AI не смог подобрать время для этого дела",
+    });
+  });
+
+  it("throws for invalid JSON", () => {
+    expect(() => parseBatchRecommendations("not json", ["a1"])).toThrow();
+  });
+
+  it("throws when the 'results' array is missing", () => {
+    expect(() => parseBatchRecommendations(JSON.stringify({}), ["a1"])).toThrow(
+      "Recommendation response is missing a 'results' array"
+    );
+  });
+});
+
+describe("getRecommendations", () => {
   const forecast: ForecastData = {
     timezone: "Europe/Berlin",
     hourly: {
@@ -97,6 +174,7 @@ describe("getRecommendation", () => {
       weatherCode: [1],
     },
   };
+  const activities = [{ id: "a1", text: "покататься на велосипеде" }];
 
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -110,29 +188,48 @@ describe("getRecommendation", () => {
   it("throws when GROQ_API_KEY is not configured", async () => {
     delete process.env.GROQ_API_KEY;
 
-    await expect(getRecommendation("покататься на велосипеде", forecast)).rejects.toThrow(
+    await expect(getRecommendations(activities, forecast)).rejects.toThrow(
       "GROQ_API_KEY is not configured"
     );
   });
 
-  it("calls the Groq API and returns a structured recommendation", async () => {
-    const recommendation = {
-      day: "2026-07-01",
-      startTime: "15:00",
-      endTime: "17:00",
-      reasoning: "Тепло и солнечно",
+  it("calls the Groq API and returns structured recommendations", async () => {
+    const raw = {
+      results: [
+        {
+          id: "a1",
+          day: "2026-07-01",
+          startTime: "15:00",
+          endTime: "17:00",
+          reasoning: "Тепло и солнечно",
+        },
+      ],
     };
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: () =>
         Promise.resolve({
-          choices: [{ message: { content: JSON.stringify(recommendation) } }],
+          choices: [{ message: { content: JSON.stringify(raw) } }],
         }),
     } as Response);
 
-    const result = await getRecommendation("покататься на велосипеде", forecast);
+    const result = await getRecommendations(activities, forecast);
 
-    expect(result).toEqual({ type: "structured", recommendation });
+    expect(result).toEqual({
+      type: "batch",
+      results: [
+        {
+          activityId: "a1",
+          type: "structured",
+          recommendation: {
+            day: "2026-07-01",
+            startTime: "15:00",
+            endTime: "17:00",
+            reasoning: "Тепло и солнечно",
+          },
+        },
+      ],
+    });
     expect(global.fetch).toHaveBeenCalledWith(
       "https://api.groq.com/openai/v1/chat/completions",
       expect.objectContaining({ method: "POST" })
@@ -148,7 +245,7 @@ describe("getRecommendation", () => {
         }),
     } as Response);
 
-    const result = await getRecommendation("покататься на велосипеде", forecast);
+    const result = await getRecommendations(activities, forecast);
 
     expect(result).toEqual({ type: "raw", text: "Лучше всего в среду днём" });
   });
@@ -159,7 +256,7 @@ describe("getRecommendation", () => {
       status: 429,
     } as Response);
 
-    await expect(getRecommendation("покататься на велосипеде", forecast)).rejects.toThrow(
+    await expect(getRecommendations(activities, forecast)).rejects.toThrow(
       "Groq request failed with status 429"
     );
   });

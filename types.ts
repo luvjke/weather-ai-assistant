@@ -28,5 +28,16 @@ export interface Recommendation {
   reasoning: string;
 }
 
-export type RecommendationResult =
-  { type: "structured"; recommendation: Recommendation } | { type: "raw"; text: string };
+export interface Activity {
+  id: string;
+  text: string;
+  colorIndex: number;
+}
+
+export type ActivityRecommendationResult =
+  | { activityId: string; type: "structured"; recommendation: Recommendation }
+  | { activityId: string; type: "error"; error: string };
+
+export type RecommendBatchResult =
+  | { type: "batch"; results: ActivityRecommendationResult[] }
+  | { type: "raw"; text: string };
