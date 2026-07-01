@@ -15,21 +15,35 @@ const forecast: ForecastData = {
 };
 
 describe("RecommendationCard", () => {
+  it("always shows the activity text", () => {
+    render(<RecommendationCard activityText="покататься на велосипеде" colorIndex={0} />);
+
+    expect(screen.getByText("покататься на велосипеде")).toBeInTheDocument();
+  });
+
   it("shows a loading message while loading", () => {
-    render(<RecommendationCard loading />);
+    render(<RecommendationCard activityText="покататься на велосипеде" colorIndex={0} loading />);
 
     expect(screen.getByText("Подбираю время...")).toBeInTheDocument();
   });
 
   it("shows an error message when present", () => {
-    render(<RecommendationCard error="AI временно недоступен" />);
+    render(
+      <RecommendationCard
+        activityText="покататься на велосипеде"
+        colorIndex={0}
+        error="AI не смог подобрать время для этого дела"
+      />
+    );
 
-    expect(screen.getByText("AI временно недоступен")).toBeInTheDocument();
+    expect(screen.getByText("AI не смог подобрать время для этого дела")).toBeInTheDocument();
   });
 
   it("renders a structured recommendation", () => {
     render(
       <RecommendationCard
+        activityText="покататься на велосипеде"
+        colorIndex={0}
         recommendation={{
           day: "2026-07-03",
           startTime: "15:00",
@@ -47,6 +61,8 @@ describe("RecommendationCard", () => {
   it("shows actual weather for the recommended slot when a forecast is provided", () => {
     render(
       <RecommendationCard
+        activityText="покататься на велосипеде"
+        colorIndex={0}
         recommendation={{
           day: "2026-07-03",
           startTime: "15:00",
@@ -65,6 +81,8 @@ describe("RecommendationCard", () => {
   it("omits the weather line when no forecast is provided", () => {
     render(
       <RecommendationCard
+        activityText="покататься на велосипеде"
+        colorIndex={0}
         recommendation={{
           day: "2026-07-03",
           startTime: "15:00",
@@ -75,17 +93,5 @@ describe("RecommendationCard", () => {
     );
 
     expect(screen.queryByText(/°/)).not.toBeInTheDocument();
-  });
-
-  it("falls back to raw text when there is no structured recommendation", () => {
-    render(<RecommendationCard rawText="Лучше всего в среду днём" />);
-
-    expect(screen.getByText("Лучше всего в среду днём")).toBeInTheDocument();
-  });
-
-  it("renders nothing when there is no data", () => {
-    const { container } = render(<RecommendationCard />);
-
-    expect(container).toBeEmptyDOMElement();
   });
 });
