@@ -174,10 +174,10 @@ export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProp
           >
             <div className="flex shrink-0 items-center justify-between gap-2 sm:w-24 sm:flex-col sm:items-start sm:gap-1">
               <div className="flex items-center gap-1.5">
-                <DayIcon className="h-4 w-4 text-[var(--glass-fg-muted)]" />
+                <DayIcon className="h-4 w-4 text-muted" />
                 <span className="font-body text-sm font-medium capitalize">{day.label}</span>
               </div>
-              <span className="font-data text-xs text-[var(--glass-fg-muted)]">
+              <span className="font-data text-muted text-xs">
                 {Math.round(day.min)}–{Math.round(day.max)}°
               </span>
             </div>
@@ -239,7 +239,7 @@ export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProp
                   );
                 })}
               </div>
-              <div className="mt-1 flex justify-between font-data text-[10px] text-[var(--glass-fg-muted)]">
+              <div className="text-muted mt-1 flex justify-between font-data text-[10px]">
                 {HOUR_TICKS.map((tick) => (
                   <span key={tick}>{String(tick).padStart(2, "0")}</span>
                 ))}

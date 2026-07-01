@@ -110,6 +110,49 @@ describe("CitySearch", () => {
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
+  it("does not reopen the dropdown once the debounce settles on the just-selected city name", async () => {
+    vi.mocked(openMeteo.searchCity).mockResolvedValue([berlin]);
+    render(<CitySearch onSelect={() => {}} />);
+
+    fireEvent.change(screen.getByPlaceholderText("Введите город"), {
+      target: { value: "Berlin" },
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    fireEvent.click(screen.getByText("Berlin"));
+    vi.mocked(openMeteo.searchCity).mockClear();
+
+    // The click set the input back to "Berlin", which restarts the debounce
+    // for that same text — this is exactly the regression being guarded.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    expect(openMeteo.searchCity).not.toHaveBeenCalled();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("searches again if the user types after selecting a city", async () => {
+    vi.mocked(openMeteo.searchCity).mockResolvedValue([berlin]);
+    render(<CitySearch onSelect={() => {}} />);
+    const input = screen.getByPlaceholderText("Введите город");
+
+    fireEvent.change(input, { target: { value: "Berlin" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    fireEvent.click(screen.getByText("Berlin"));
+    vi.mocked(openMeteo.searchCity).mockClear();
+
+    fireEvent.change(input, { target: { value: "Berlin2" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    expect(openMeteo.searchCity).toHaveBeenCalledWith("Berlin2");
+  });
+
   it("shows an error message when no city is found", async () => {
     vi.mocked(openMeteo.searchCity).mockResolvedValue([]);
     render(<CitySearch onSelect={() => {}} />);

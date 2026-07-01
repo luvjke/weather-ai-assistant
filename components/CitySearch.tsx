@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, Search } from "lucide-react";
 import { searchCity } from "@/lib/openMeteo";
 import { useDebounce } from "@/lib/useDebounce";
@@ -23,15 +23,19 @@ export function CitySearch({ onSelect }: CitySearchProps) {
   const trimmedQuery = debouncedQuery.trim();
   const isQueryTooShort = trimmedQuery.length < MIN_QUERY_LENGTH;
 
+  // Selecting a city sets the input to that city's name, which is itself a
+  // valid query — this remembers it so the debounce settling on it doesn't
+  // immediately re-search and reopen the dropdown. Any real typing (the
+  // input's onChange) clears it, so searching the same name again later
+  // still works.
+  const lastSelectedNameRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (isQueryTooShort) {
+    if (isQueryTooShort || trimmedQuery === lastSelectedNameRef.current) {
       return;
     }
 
     let ignore = false;
-    // Documented React data-fetching pattern (react.dev/learn/you-might-not-need-an-effect#fetching-data):
-    // flip the loading flag before kicking off the request, resolve it in the promise callbacks below.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsSearching(true);
     setError(null);
 
@@ -66,6 +70,7 @@ export function CitySearch({ onSelect }: CitySearchProps) {
   const visibleIsSearching = isQueryTooShort ? false : isSearching;
 
   function handleSelect(city: City) {
+    lastSelectedNameRef.current = city.name;
     setResults([]);
     setError(null);
     setQuery(city.name);
@@ -75,23 +80,26 @@ export function CitySearch({ onSelect }: CitySearchProps) {
   return (
     <div className="relative">
       <div className="glass-panel flex items-center gap-2 rounded-full px-4 py-2">
-        <Search className="h-4 w-4 shrink-0 text-[var(--glass-fg-muted)]" strokeWidth={1.5} />
+        <Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.5} />
         <input
           type="text"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            lastSelectedNameRef.current = null;
+            setQuery(event.target.value);
+          }}
           placeholder="Введите город"
-          className="font-body min-w-0 flex-1 bg-transparent text-sm placeholder:text-[var(--glass-fg-muted)]"
+          className="placeholder-muted font-body min-w-0 flex-1 bg-transparent text-sm"
         />
         {visibleIsSearching && (
           <Loader2
-            className="h-4 w-4 shrink-0 animate-spin text-[var(--glass-fg-muted)]"
+            className="h-4 w-4 shrink-0 animate-spin text-muted"
             strokeWidth={1.5}
           />
         )}
       </div>
       {visibleError && (
-        <p className="font-body absolute left-4 top-full mt-1.5 text-xs text-[var(--glass-fg-muted)]">
+        <p className="font-body absolute left-4 top-full mt-1.5 text-xs text-muted">
           {visibleError}
         </p>
       )}
@@ -102,10 +110,10 @@ export function CitySearch({ onSelect }: CitySearchProps) {
               <button
                 type="button"
                 onClick={() => handleSelect(city)}
-                className="font-body flex w-full flex-col items-start px-4 py-2.5 text-left text-sm transition-colors hover:bg-[var(--glass-border)]"
+                className="hover-bg-glass-border font-body flex w-full flex-col items-start px-4 py-2.5 text-left text-sm transition-colors"
               >
                 <span>{city.name}</span>
-                <span className="font-data text-xs text-[var(--glass-fg-muted)]">
+                <span className="font-data text-xs text-muted">
                   {city.admin1 ? `${city.admin1}, ` : ""}
                   {city.country}
                 </span>

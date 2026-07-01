@@ -7,7 +7,7 @@ import { ActivityForm } from "@/components/ActivityForm";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { getForecast } from "@/lib/openMeteo";
 import { describeWeatherCode } from "@/lib/weatherCodes";
-import { getSkyState, getLocalHour, findNearestHourIndex } from "@/lib/sky";
+import { getSkyState, getLocalHour, getLocalTimeLabel, findNearestHourIndex } from "@/lib/sky";
 import type { City, ForecastData, Recommendation, RecommendationResult } from "@/types";
 
 const DEFAULT_GRADIENT = "linear-gradient(180deg, #2a3a68 0%, #6b5a8f 55%, #c98a72 100%)";
@@ -109,7 +109,7 @@ export default function Home() {
 
       <div className="mx-auto flex min-h-full max-w-5xl flex-col gap-8 px-5 py-8 sm:px-8 sm:py-12">
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <p className="font-data text-xs uppercase tracking-[0.2em] text-[var(--glass-fg-muted)]">
+          <p className="font-data text-xs uppercase tracking-[0.2em] text-muted">
             ° ассистент по погоде
           </p>
           <div className="w-full sm:w-80">
@@ -121,25 +121,25 @@ export default function Home() {
           <p className="glass-panel max-w-2xl rounded-2xl px-4 py-3 text-sm">{forecastError}</p>
         )}
         {isLoadingForecast && (
-          <p className="font-data text-sm text-[var(--glass-fg-muted)]">Загружаю прогноз…</p>
+          <p className="font-data text-sm text-muted">Загружаю прогноз…</p>
         )}
 
         {city && forecast && now && (
           <>
             <section className="max-w-2xl space-y-1">
-              <h1 className="font-display text-5xl font-medium leading-[1.05] sm:text-7xl">
+              <h1 className="font-display text-heading text-4xl font-semibold leading-[1.1] sm:text-6xl">
                 {city.name}
               </h1>
-              <p className="font-display text-xl italic text-[var(--glass-fg-muted)] sm:text-2xl">
+              <p className="font-body text-xl text-muted sm:text-2xl">
                 {describeWeatherCode(now.weatherCode)} · {Math.round(now.temperature)}°
               </p>
-              <p className="font-data text-xs uppercase tracking-[0.15em] text-[var(--glass-fg-muted)]">
-                сейчас, {String(now.hour).padStart(2, "0")}:00
+              <p className="font-data text-xs uppercase tracking-[0.15em] text-muted">
+                сейчас, {getLocalTimeLabel(city.timezone)}
               </p>
             </section>
 
             <section className="max-w-2xl space-y-3">
-              <p className="font-display text-lg italic text-[var(--glass-fg-muted)]">
+              <p className="font-display text-lg font-medium text-muted">
                 Что хотите сделать?
               </p>
               <ActivityForm

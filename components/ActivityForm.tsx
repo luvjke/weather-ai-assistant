@@ -26,13 +26,13 @@ export function ActivityForm({ onSubmit, disabled = false }: ActivityFormProps) 
         value={activity}
         onChange={(event) => setActivity(event.target.value)}
         placeholder="Что хотите сделать? Например: покататься на велосипеде"
-        className="font-body min-w-0 flex-1 bg-transparent px-3 py-1.5 text-sm placeholder:text-[var(--glass-fg-muted)] focus:outline-none"
+        className="placeholder-muted font-body min-w-0 flex-1 bg-transparent px-3 py-1.5 text-sm focus:outline-none"
         disabled={disabled}
       />
       <button
         type="submit"
         disabled={disabled || activity.trim().length === 0}
-        className="font-body shrink-0 rounded-full bg-[var(--accent-solar)] px-4 py-1.5 text-sm font-medium text-[#14151a] transition-opacity disabled:opacity-50"
+        className="bg-accent font-body shrink-0 rounded-full px-4 py-1.5 text-sm font-medium text-[#14151a] transition-opacity disabled:opacity-50"
       >
         Подобрать время
       </button>

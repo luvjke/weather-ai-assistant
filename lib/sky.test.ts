@@ -5,6 +5,7 @@ import {
   getSkyState,
   findNearestHourIndex,
   isLightColor,
+  getLocalTimeLabel,
 } from "./sky";
 
 describe("getSkyCondition", () => {
@@ -65,6 +66,20 @@ describe("isLightColor", () => {
 
   it("treats near-black colors as dark", () => {
     expect(isLightColor("#050814")).toBe(false);
+  });
+});
+
+describe("getLocalTimeLabel", () => {
+  it("formats the local time as zero-padded HH:MM", () => {
+    const date = new Date("2026-07-01T13:37:00Z");
+
+    expect(getLocalTimeLabel("UTC", date)).toBe("13:37");
+  });
+
+  it("converts to the target timezone", () => {
+    const date = new Date("2026-07-01T13:37:00Z");
+
+    expect(getLocalTimeLabel("Europe/Berlin", date)).toBe("15:37");
   });
 });
 

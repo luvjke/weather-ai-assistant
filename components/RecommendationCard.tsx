@@ -15,7 +15,7 @@ export function RecommendationCard({
 }: RecommendationCardProps) {
   if (loading) {
     return (
-      <p className="font-data text-sm text-[var(--glass-fg-muted)]">Подбираю время...</p>
+      <p className="font-data text-sm text-muted">Подбираю время...</p>
     );
   }
 
@@ -25,11 +25,11 @@ export function RecommendationCard({
 
   if (recommendation) {
     return (
-      <div className="glass-panel recommendation-glow rounded-2xl border-[var(--accent-solar)]/60 p-5">
+      <div className="glass-panel recommendation-glow border-accent-60 rounded-2xl p-5">
         <p className="font-display text-2xl font-medium">
           {recommendation.day}, {recommendation.startTime}–{recommendation.endTime}
         </p>
-        <p className="font-body mt-2 text-sm text-[var(--glass-fg-muted)]">
+        <p className="font-body mt-2 text-sm text-muted">
           {recommendation.reasoning}
         </p>
       </div>

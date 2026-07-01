@@ -104,6 +104,15 @@ export function getLocalHour(timezone: string, date: Date = new Date()): number 
   return parseInt(hourString, 10) % 24;
 }
 
+export function getLocalTimeLabel(timezone: string, date: Date = new Date()): string {
+  return new Intl.DateTimeFormat("ru-RU", {
+    timeZone: timezone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
+
 export function findNearestHourIndex(
   times: string[],
   timezone: string,

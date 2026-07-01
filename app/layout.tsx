@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Golos_Text, IBM_Plex_Mono } from "next/font/google";
+import { Unbounded, Golos_Text, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-const displayFace = Playfair_Display({
+const displayFace = Unbounded({
   variable: "--font-display",
   subsets: ["latin", "cyrillic"],
   weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
 });
 
 const bodyFace = Golos_Text({

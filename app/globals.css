@@ -13,6 +13,7 @@
   --glass-fg: #14151a;
   --glass-fg-muted: rgba(20, 21, 26, 0.68);
   --glass-shadow: rgba(20, 21, 26, 0.14);
+  --heading-color: #b45a12;
 }
 
 [data-glass="dark"] {
@@ -21,6 +22,7 @@
   --glass-fg: #f6f5f2;
   --glass-fg-muted: rgba(246, 245, 242, 0.72);
   --glass-shadow: rgba(0, 0, 0, 0.35);
+  --heading-color: var(--accent-solar);
 }
 
 .font-display {
@@ -37,6 +39,35 @@
 
 body {
   color: var(--glass-fg);
+}
+
+/* Named color utilities for our dynamic CSS-variable palette. Tailwind's
+   bracket arbitrary-value syntax (e.g. text-[var(--x)]) can't tell whether
+   an opaque var() is a color or a length for ambiguous utilities such as
+   text, border, and bg, and silently drops the class — these plain
+   classes sidestep that entirely. */
+.text-heading {
+  color: var(--heading-color);
+}
+
+.text-muted {
+  color: var(--glass-fg-muted);
+}
+
+.placeholder-muted::placeholder {
+  color: var(--glass-fg-muted);
+}
+
+.bg-accent {
+  background-color: var(--accent-solar);
+}
+
+.hover-bg-glass-border:hover {
+  background-color: var(--glass-border);
+}
+
+.border-accent-60 {
+  border-color: color-mix(in srgb, var(--accent-solar) 60%, transparent);
 }
 
 ::selection {
