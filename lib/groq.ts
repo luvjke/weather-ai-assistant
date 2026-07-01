@@ -5,8 +5,7 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_MODEL = "llama-3.3-70b-versatile";
 
 export function formatForecastForPrompt(forecast: ForecastData): string {
-  const { time, temperature, precipitationProbability, windSpeed, weatherCode } =
-    forecast.hourly;
+  const { time, temperature, precipitationProbability, windSpeed, weatherCode } = forecast.hourly;
 
   const lines = time.map((isoTime, index) => {
     const description = describeWeatherCode(weatherCode[index]);

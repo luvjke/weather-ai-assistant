@@ -110,9 +110,9 @@ describe("getRecommendation", () => {
   it("throws when GROQ_API_KEY is not configured", async () => {
     delete process.env.GROQ_API_KEY;
 
-    await expect(
-      getRecommendation("покататься на велосипеде", forecast)
-    ).rejects.toThrow("GROQ_API_KEY is not configured");
+    await expect(getRecommendation("покататься на велосипеде", forecast)).rejects.toThrow(
+      "GROQ_API_KEY is not configured"
+    );
   });
 
   it("calls the Groq API and returns a structured recommendation", async () => {
@@ -159,8 +159,8 @@ describe("getRecommendation", () => {
       status: 429,
     } as Response);
 
-    await expect(
-      getRecommendation("покататься на велосипеде", forecast)
-    ).rejects.toThrow("Groq request failed with status 429");
+    await expect(getRecommendation("покататься на велосипеде", forecast)).rejects.toThrow(
+      "Groq request failed with status 429"
+    );
   });
 });

@@ -68,9 +68,7 @@ describe("searchCity", () => {
       json: () => Promise.resolve({}),
     } as Response);
 
-    await expect(searchCity("Berlin")).rejects.toThrow(
-      "Geocoding request failed with status 500"
-    );
+    await expect(searchCity("Berlin")).rejects.toThrow("Geocoding request failed with status 500");
   });
 });
 
@@ -126,8 +124,6 @@ describe("getForecast", () => {
       json: () => Promise.resolve({}),
     } as Response);
 
-    await expect(getForecast(city)).rejects.toThrow(
-      "Forecast request failed with status 503"
-    );
+    await expect(getForecast(city)).rejects.toThrow("Forecast request failed with status 503");
   });
 });

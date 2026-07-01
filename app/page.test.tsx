@@ -19,6 +19,16 @@ const berlin: City = {
   timezone: "Europe/Berlin",
 };
 
+const moscow: City = {
+  id: 524901,
+  name: "Москва",
+  country: "Россия",
+  admin1: "Москва",
+  latitude: 55.75222,
+  longitude: 37.61556,
+  timezone: "Europe/Moscow",
+};
+
 const forecast: ForecastData = {
   timezone: "Europe/Berlin",
   hourly: {
@@ -30,13 +40,21 @@ const forecast: ForecastData = {
   },
 };
 
+/** The app searches "Москва" on mount to load a default city — tests that
+ * don't care about that flow keep it a no-op by only resolving other queries. */
+function mockSearchOnlyFor(query: string, results: City[]) {
+  vi.mocked(openMeteo.searchCity).mockImplementation((q: string) =>
+    Promise.resolve(q === query ? results : [])
+  );
+}
+
 describe("Home page", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
   it("loads the forecast after selecting a city and shows a recommendation after submitting an activity", async () => {
-    vi.mocked(openMeteo.searchCity).mockResolvedValue([berlin]);
+    mockSearchOnlyFor("Berlin", [berlin]);
     vi.mocked(openMeteo.getForecast).mockResolvedValue(forecast);
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -74,7 +92,7 @@ describe("Home page", () => {
   });
 
   it("shows an error when the forecast fails to load", async () => {
-    vi.mocked(openMeteo.searchCity).mockResolvedValue([berlin]);
+    mockSearchOnlyFor("Berlin", [berlin]);
     vi.mocked(openMeteo.getForecast).mockRejectedValue(new Error("network down"));
 
     render(<Home />);
@@ -89,5 +107,17 @@ describe("Home page", () => {
         screen.getByText("Не удалось загрузить прогноз погоды. Попробуйте ещё раз.")
       ).toBeInTheDocument();
     });
+  });
+
+  it("loads Moscow as the default city on mount without prefilling the search input", async () => {
+    mockSearchOnlyFor("Москва", [moscow]);
+    vi.mocked(openMeteo.getForecast).mockResolvedValue(forecast);
+
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Москва")).toBeInTheDocument();
+    });
+    expect(screen.getByPlaceholderText("Введите город")).toHaveValue("");
   });
 });

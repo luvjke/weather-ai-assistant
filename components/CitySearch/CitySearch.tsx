@@ -6,9 +6,7 @@ import { searchCity } from "@/lib/openMeteo";
 import { useDebounce } from "@/lib/useDebounce";
 import type { City } from "@/types";
 import type { CitySearchProps } from "./CitySearch.props";
-
-const MIN_QUERY_LENGTH = 2;
-const DEBOUNCE_MS = 500;
+import { MIN_QUERY_LENGTH, DEBOUNCE_MS } from "./constants";
 
 export function CitySearch({ onSelect }: CitySearchProps) {
   const [query, setQuery] = useState("");
@@ -89,10 +87,7 @@ export function CitySearch({ onSelect }: CitySearchProps) {
           className="placeholder-muted font-body min-w-0 flex-1 bg-transparent text-sm"
         />
         {visibleIsSearching && (
-          <Loader2
-            className="h-4 w-4 shrink-0 animate-spin text-muted"
-            strokeWidth={1.5}
-          />
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted" strokeWidth={1.5} />
         )}
       </div>
       {visibleError && (

@@ -29,5 +29,4 @@ export interface Recommendation {
 }
 
 export type RecommendationResult =
-  | { type: "structured"; recommendation: Recommendation }
-  | { type: "raw"; text: string };
+  { type: "structured"; recommendation: Recommendation } | { type: "raw"; text: string };

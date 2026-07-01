@@ -91,12 +91,7 @@ describe("formatDayLabel", () => {
 });
 
 describe("findNearestHourIndex", () => {
-  const times = [
-    "2026-07-01T00:00",
-    "2026-07-01T01:00",
-    "2026-07-01T02:00",
-    "2026-07-01T03:00",
-  ];
+  const times = ["2026-07-01T00:00", "2026-07-01T01:00", "2026-07-01T02:00", "2026-07-01T03:00"];
 
   it("finds the most recent hour at or before now", () => {
     const now = new Date("2026-07-01T01:30:00Z");

@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { CitySearch } from "@/components/CitySearch";
 import { WeeklyForecast } from "@/components/WeeklyForecast";
 import { ActivityForm } from "@/components/ActivityForm";
 import { RecommendationCard } from "@/components/RecommendationCard";
-import { getForecast } from "@/lib/openMeteo";
+import { getForecast, searchCity } from "@/lib/openMeteo";
 import { describeWeatherCode } from "@/lib/weatherCodes";
 import { getSkyState, getLocalHour, getLocalTimeLabel, findNearestHourIndex } from "@/lib/sky";
 import type { City, ForecastData, Recommendation, RecommendationResult } from "@/types";
@@ -33,10 +34,7 @@ export default function Home() {
     };
   }, [city, forecast]);
 
-  const skyState = useMemo(
-    () => (now ? getSkyState(now.weatherCode, now.hour) : null),
-    [now]
-  );
+  const skyState = useMemo(() => (now ? getSkyState(now.weatherCode, now.hour) : null), [now]);
 
   const [skyLayers, setSkyLayers] = useState({ base: DEFAULT_GRADIENT, top: DEFAULT_GRADIENT });
 
@@ -47,6 +45,23 @@ export default function Home() {
   }
 
   const glassTint = skyState?.glassTint ?? "dark";
+
+  // Load a default city on first mount, without touching CitySearch's own
+  // input — it stays empty until the user actually searches.
+  useEffect(() => {
+    let ignore = false;
+    searchCity("Москва")
+      .then((results) => {
+        if (ignore || results.length === 0) return;
+        handleCitySelect(results[0]);
+      })
+      .catch(() => {
+        // Silent: this is a background default, not a user-initiated search.
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   async function handleCitySelect(selectedCity: City) {
     setCity(selectedCity);
@@ -107,7 +122,7 @@ export default function Home() {
         style={{ backgroundImage: skyLayers.top }}
       />
 
-      <div className="mx-auto flex min-h-full max-w-7xl flex-col gap-8 px-5 py-8 sm:px-8 sm:py-12">
+      <div className="mx-auto flex min-h-full max-w-7xl flex-col gap-8 px-5 pt-8 pb-0 sm:px-8 sm:pt-[38px] sm:pb-0">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <p className="font-data text-xs uppercase tracking-[0.2em] text-muted">
             ° ассистент по погоде
@@ -121,7 +136,10 @@ export default function Home() {
           <p className="glass-panel max-w-2xl rounded-2xl px-4 py-3 text-sm">{forecastError}</p>
         )}
         {isLoadingForecast && (
-          <p className="font-data text-sm text-muted">Загружаю прогноз…</p>
+          <div className="flex min-h-[65vh] flex-col items-center justify-center gap-3 text-muted">
+            <Loader2 className="h-8 w-8 animate-spin" strokeWidth={1.5} />
+            <p className="font-data text-sm">Загружаю прогноз…</p>
+          </div>
         )}
 
         {city && forecast && now && (
@@ -140,13 +158,8 @@ export default function Home() {
 
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[480px_minmax(0,1fr)]">
               <section className="space-y-3">
-                <p className="font-display text-lg font-medium text-muted">
-                  Что хотите сделать?
-                </p>
-                <ActivityForm
-                  onSubmit={handleActivitySubmit}
-                  disabled={isLoadingRecommendation}
-                />
+                <p className="font-display text-lg font-medium text-muted">Что хотите сделать?</p>
+                <ActivityForm onSubmit={handleActivitySubmit} disabled={isLoadingRecommendation} />
                 <RecommendationCard
                   recommendation={recommendation}
                   rawText={recommendationRawText}

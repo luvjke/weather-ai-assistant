@@ -64,10 +64,7 @@ describe("WeeklyForecast", () => {
     render(<WeeklyForecast forecast={forecast} />);
 
     const segment = screen.getByTestId("segment-2026-07-01-15");
-    expect(segment).toHaveAttribute(
-      "title",
-      "15:00–16:00 · преимущественно ясно · 23–23°"
-    );
+    expect(segment).toHaveAttribute("title", "15:00–16:00 · преимущественно ясно · 23–23°");
   });
 
   it("adds a precipitation note to the tooltip when significant", () => {

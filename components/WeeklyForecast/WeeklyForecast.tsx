@@ -1,130 +1,15 @@
 import { Droplets } from "lucide-react";
-import {
-  formatDayLabel,
-  getSkyState,
-  isLightColor,
-  type Daypart,
-  type SkyCondition,
-} from "@/lib/sky";
+import { formatDayLabel, isLightColor } from "@/lib/sky";
 import { getSkyIcon } from "@/lib/skyIcon";
-import { describeWeatherCode } from "@/lib/weatherCodes";
-import type { ForecastData } from "@/types";
 import type { WeeklyForecastProps } from "./WeeklyForecast.props";
-
-interface HourPoint {
-  time: string;
-  hourNumber: number;
-  temperature: number;
-  precipitationProbability: number;
-  weatherCode: number;
-}
-
-interface Segment {
-  condition: SkyCondition;
-  daypart: Daypart;
-  startHour: number;
-  endHour: number;
-  min: number;
-  max: number;
-  avgPrecip: number;
-  color: string;
-  description: string;
-}
-
-interface DayGroup {
-  date: string;
-  label: string;
-  hours: HourPoint[];
-  min: number;
-  max: number;
-  segments: Segment[];
-}
-
-const HOUR_TICKS = [0, 6, 12, 18];
-
-function buildSegments(hours: HourPoint[]): Segment[] {
-  interface Accumulator extends Omit<Segment, "avgPrecip"> {
-    precipSum: number;
-    count: number;
-  }
-
-  const raw: Accumulator[] = [];
-
-  for (const hour of hours) {
-    const { condition, daypart, swatchColor } = getSkyState(hour.weatherCode, hour.hourNumber);
-    const last = raw[raw.length - 1];
-    if (last && last.condition === condition && last.daypart === daypart) {
-      last.endHour = hour.hourNumber + 1;
-      last.min = Math.min(last.min, hour.temperature);
-      last.max = Math.max(last.max, hour.temperature);
-      last.precipSum += hour.precipitationProbability;
-      last.count += 1;
-    } else {
-      raw.push({
-        condition,
-        daypart,
-        startHour: hour.hourNumber,
-        endHour: hour.hourNumber + 1,
-        min: hour.temperature,
-        max: hour.temperature,
-        precipSum: hour.precipitationProbability,
-        count: 1,
-        color: swatchColor,
-        description: describeWeatherCode(hour.weatherCode),
-      });
-    }
-  }
-
-  return raw.map(({ precipSum, count, ...segment }) => ({
-    ...segment,
-    avgPrecip: Math.round(precipSum / count),
-  }));
-}
-
-function groupByDay(forecast: ForecastData): DayGroup[] {
-  const { time, temperature, precipitationProbability, weatherCode } = forecast.hourly;
-  const groups = new Map<string, Omit<DayGroup, "segments">>();
-
-  time.forEach((isoTime, index) => {
-    const [date, hourPart] = isoTime.split("T");
-    if (!groups.has(date)) {
-      groups.set(date, {
-        date,
-        label: formatDayLabel(date),
-        hours: [],
-        min: Infinity,
-        max: -Infinity,
-      });
-    }
-    const group = groups.get(date)!;
-    const temperatureAtHour = temperature[index];
-    group.hours.push({
-      time: isoTime,
-      hourNumber: parseInt(hourPart.slice(0, 2), 10),
-      temperature: temperatureAtHour,
-      precipitationProbability: precipitationProbability[index],
-      weatherCode: weatherCode[index],
-    });
-    group.min = Math.min(group.min, temperatureAtHour);
-    group.max = Math.max(group.max, temperatureAtHour);
-  });
-
-  return Array.from(groups.values()).map((group) => ({
-    ...group,
-    segments: buildSegments(group.hours),
-  }));
-}
-
-function parseHourFraction(time: string): number {
-  const [hours, minutes] = time.split(":").map(Number);
-  return hours + minutes / 60;
-}
+import { HOUR_TICKS } from "./constants";
+import { groupByDay, parseHourFraction } from "./utils";
 
 export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProps) {
   const days = groupByDay(forecast);
 
   return (
-    <section className="glass-panel space-y-5 rounded-2xl p-4 sm:p-5">
+    <section className="glass-panel space-y-3 rounded-2xl p-4 sm:p-4">
       {days.map((day) => {
         const dominant = day.segments.reduce((best, segment) =>
           segment.endHour - segment.startHour > best.endHour - best.startHour ? segment : best
@@ -169,7 +54,7 @@ export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProp
             </div>
 
             <div className="flex-1">
-              <div className="relative flex h-20 gap-px overflow-hidden rounded-lg">
+              <div className="relative flex h-16 gap-px overflow-hidden rounded-lg">
                 {showHighlight && (
                   <div
                     data-testid={`highlight-${day.date}`}
@@ -206,7 +91,11 @@ export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProp
                       key={`${day.date}-${segment.startHour}`}
                       data-testid={`segment-${day.date}-${segment.startHour}`}
                       title={`${startLabel}:00–${endLabel}:00 · ${segment.description} · ${Math.round(segment.min)}–${Math.round(segment.max)}°${segment.avgPrecip >= 20 ? ` · осадки ${segment.avgPrecip}%` : ""}`}
-                      style={{ width: `${widthPercent}%`, backgroundColor: segment.color, color: foreground }}
+                      style={{
+                        width: `${widthPercent}%`,
+                        backgroundColor: segment.color,
+                        color: foreground,
+                      }}
                       className="flex flex-col items-center justify-center gap-1"
                     >
                       <Icon className="h-5 w-5" strokeWidth={1.5} />
