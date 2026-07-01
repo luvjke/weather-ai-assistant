@@ -5,7 +5,7 @@ import * as groq from "@/lib/groq";
 import type { ForecastData } from "@/types";
 
 vi.mock("@/lib/groq", () => ({
-  getRecommendation: vi.fn(),
+  getRecommendations: vi.fn(),
 }));
 
 const validForecast: ForecastData = {
@@ -18,6 +18,8 @@ const validForecast: ForecastData = {
     weatherCode: [1],
   },
 };
+
+const validActivities = [{ id: "a1", text: "покататься на велосипеде" }];
 
 function makeRequest(body: unknown): NextRequest {
   return new NextRequest("http://localhost/api/recommend", {
@@ -32,93 +34,123 @@ describe("POST /api/recommend", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns 400 when activity is missing", async () => {
+  it("returns 400 when activities is missing", async () => {
     const response = await POST(makeRequest({ forecast: validForecast }));
 
     expect(response.status).toBe(400);
   });
 
-  it("returns 400 when forecast is malformed", async () => {
-    const response = await POST(
-      makeRequest({ activity: "покататься на велосипеде", forecast: {} })
-    );
+  it("returns 400 when activities is an empty array", async () => {
+    const response = await POST(makeRequest({ activities: [], forecast: validForecast }));
 
     expect(response.status).toBe(400);
   });
 
-  it("returns the recommendation result on success", async () => {
-    const result = {
-      type: "structured" as const,
-      recommendation: {
-        day: "2026-07-01",
-        startTime: "15:00",
-        endTime: "17:00",
-        reasoning: "Тепло и солнечно",
-      },
-    };
-    vi.mocked(groq.getRecommendation).mockResolvedValue(result);
+  it("returns 400 when activities exceeds 5 entries", async () => {
+    const activities = Array.from({ length: 6 }, (_, i) => ({ id: `a${i}`, text: "дело" }));
 
-    const response = await POST(
-      makeRequest({ activity: "покататься на велосипеде", forecast: validForecast })
-    );
-    const json = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(json).toEqual(result);
-  });
-
-  it("returns 502 when getRecommendation throws", async () => {
-    vi.mocked(groq.getRecommendation).mockRejectedValue(new Error("Groq is down"));
-
-    const response = await POST(
-      makeRequest({ activity: "покататься на велосипеде", forecast: validForecast })
-    );
-
-    expect(response.status).toBe(502);
-  });
-
-  it("returns a generic 502 message and does not leak internal error details", async () => {
-    vi.mocked(groq.getRecommendation).mockRejectedValue(
-      new Error("GROQ_API_KEY is not configured")
-    );
-
-    const response = await POST(
-      makeRequest({ activity: "покататься на велосипеде", forecast: validForecast })
-    );
-    const json = await response.json();
-
-    expect(response.status).toBe(502);
-    expect(json).toEqual({ error: "AI временно недоступен, попробуйте позже" });
-    expect(JSON.stringify(json)).not.toContain("GROQ_API_KEY");
-  });
-
-  it("returns 400 when activity exceeds 500 characters", async () => {
-    const response = await POST(
-      makeRequest({ activity: "a".repeat(501), forecast: validForecast })
-    );
+    const response = await POST(makeRequest({ activities, forecast: validForecast }));
     const json = await response.json();
 
     expect(response.status).toBe(400);
     expect(typeof json.error).toBe("string");
   });
 
-  it("accepts activity at exactly 500 characters", async () => {
-    const result = {
-      type: "structured" as const,
-      recommendation: {
-        day: "2026-07-01",
-        startTime: "15:00",
-        endTime: "17:00",
-        reasoning: "Тепло и солнечно",
+  it("returns 400 when an activity has a duplicate id", async () => {
+    const activities = [
+      { id: "a1", text: "покататься на велосипеде" },
+      { id: "a1", text: "сходить в магазин" },
+    ];
+
+    const response = await POST(makeRequest({ activities, forecast: validForecast }));
+
+    expect(response.status).toBe(400);
+  });
+
+  it("returns 400 when an activity has empty text", async () => {
+    const activities = [{ id: "a1", text: "  " }];
+
+    const response = await POST(makeRequest({ activities, forecast: validForecast }));
+
+    expect(response.status).toBe(400);
+  });
+
+  it("returns 400 when activity text exceeds 500 characters", async () => {
+    const activities = [{ id: "a1", text: "a".repeat(501) }];
+
+    const response = await POST(makeRequest({ activities, forecast: validForecast }));
+
+    expect(response.status).toBe(400);
+  });
+
+  it("returns 400 when forecast is malformed", async () => {
+    const response = await POST(makeRequest({ activities: validActivities, forecast: {} }));
+
+    expect(response.status).toBe(400);
+  });
+
+  it("returns the batch results on success", async () => {
+    const results = [
+      {
+        activityId: "a1",
+        type: "structured" as const,
+        recommendation: {
+          day: "2026-07-01",
+          startTime: "15:00",
+          endTime: "17:00",
+          reasoning: "Тепло и солнечно",
+        },
       },
-    };
-    vi.mocked(groq.getRecommendation).mockResolvedValue(result);
+    ];
+    vi.mocked(groq.getRecommendations).mockResolvedValue({ type: "batch", results });
 
     const response = await POST(
-      makeRequest({ activity: "a".repeat(500), forecast: validForecast })
+      makeRequest({ activities: validActivities, forecast: validForecast })
     );
+    const json = await response.json();
 
     expect(response.status).toBe(200);
+    expect(json).toEqual({ results });
+  });
+
+  it("returns the raw fallback when the AI response could not be parsed", async () => {
+    vi.mocked(groq.getRecommendations).mockResolvedValue({
+      type: "raw",
+      text: "Лучше всего в среду днём",
+    });
+
+    const response = await POST(
+      makeRequest({ activities: validActivities, forecast: validForecast })
+    );
+    const json = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json).toEqual({ type: "raw", text: "Лучше всего в среду днём" });
+  });
+
+  it("returns 502 when getRecommendations throws", async () => {
+    vi.mocked(groq.getRecommendations).mockRejectedValue(new Error("Groq is down"));
+
+    const response = await POST(
+      makeRequest({ activities: validActivities, forecast: validForecast })
+    );
+
+    expect(response.status).toBe(502);
+  });
+
+  it("returns a generic 502 message and does not leak internal error details", async () => {
+    vi.mocked(groq.getRecommendations).mockRejectedValue(
+      new Error("GROQ_API_KEY is not configured")
+    );
+
+    const response = await POST(
+      makeRequest({ activities: validActivities, forecast: validForecast })
+    );
+    const json = await response.json();
+
+    expect(response.status).toBe(502);
+    expect(json).toEqual({ error: "AI временно недоступен, попробуйте позже" });
+    expect(JSON.stringify(json)).not.toContain("GROQ_API_KEY");
   });
 
   it("returns 400 when forecast hourly arrays exceed 200 entries", async () => {
@@ -134,7 +166,7 @@ describe("POST /api/recommend", () => {
     };
 
     const response = await POST(
-      makeRequest({ activity: "покататься на велосипеде", forecast: oversizedForecast })
+      makeRequest({ activities: validActivities, forecast: oversizedForecast })
     );
     const json = await response.json();
 
@@ -142,18 +174,9 @@ describe("POST /api/recommend", () => {
     expect(typeof json.error).toBe("string");
   });
 
-  it("accepts forecast hourly arrays at exactly 200 entries", async () => {
-    const result = {
-      type: "structured" as const,
-      recommendation: {
-        day: "2026-07-01",
-        startTime: "15:00",
-        endTime: "17:00",
-        reasoning: "Тепло и солнечно",
-      },
-    };
-    vi.mocked(groq.getRecommendation).mockResolvedValue(result);
-
+  it("accepts exactly 5 activities and forecast at exactly 200 entries", async () => {
+    vi.mocked(groq.getRecommendations).mockResolvedValue({ type: "batch", results: [] });
+    const activities = Array.from({ length: 5 }, (_, i) => ({ id: `a${i}`, text: "дело" }));
     const maxForecast: ForecastData = {
       timezone: "Europe/Berlin",
       hourly: {
@@ -165,9 +188,7 @@ describe("POST /api/recommend", () => {
       },
     };
 
-    const response = await POST(
-      makeRequest({ activity: "покататься на велосипеде", forecast: maxForecast })
-    );
+    const response = await POST(makeRequest({ activities, forecast: maxForecast }));
 
     expect(response.status).toBe(200);
   });

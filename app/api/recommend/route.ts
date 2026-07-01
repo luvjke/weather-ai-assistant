@@ -1,13 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getRecommendation } from "@/lib/groq";
+import { getRecommendations } from "@/lib/groq";
 import type { ForecastData } from "@/types";
 
 interface RecommendRequestBody {
-  activity?: unknown;
+  activities?: unknown;
   forecast?: unknown;
 }
 
+interface ActivityInput {
+  id?: unknown;
+  text?: unknown;
+}
+
+interface ValidActivity {
+  id: string;
+  text: string;
+}
+
 const MAX_ACTIVITY_LENGTH = 500;
+const MAX_ACTIVITIES = 5;
 const MAX_HOURLY_ENTRIES = 200;
 
 function isForecastData(value: unknown): value is ForecastData {
@@ -43,6 +54,41 @@ function isReasonablySizedForecast(forecast: ForecastData): boolean {
   );
 }
 
+function parseActivities(value: unknown): ValidActivity[] | string {
+  if (!Array.isArray(value) || value.length === 0) {
+    return "Field 'activities' must be a non-empty array";
+  }
+  if (value.length > MAX_ACTIVITIES) {
+    return `Field 'activities' must not exceed ${MAX_ACTIVITIES} entries`;
+  }
+
+  const seenIds = new Set<string>();
+  const parsed: ValidActivity[] = [];
+
+  for (const entry of value as ActivityInput[]) {
+    if (typeof entry !== "object" || entry === null) {
+      return "Each activity must be an object with 'id' and 'text'";
+    }
+    const { id, text } = entry;
+    if (typeof id !== "string" || id.trim().length === 0) {
+      return "Each activity must have a non-empty string 'id'";
+    }
+    if (typeof text !== "string" || text.trim().length === 0) {
+      return "Each activity must have a non-empty string 'text'";
+    }
+    if (text.length > MAX_ACTIVITY_LENGTH) {
+      return `Each activity 'text' must not exceed ${MAX_ACTIVITY_LENGTH} characters`;
+    }
+    if (seenIds.has(id)) {
+      return "Activity ids must be unique";
+    }
+    seenIds.add(id);
+    parsed.push({ id, text });
+  }
+
+  return parsed;
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
   let body: RecommendRequestBody;
   try {
@@ -51,20 +97,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { activity, forecast } = body;
+  const { activities, forecast } = body;
 
-  if (typeof activity !== "string" || activity.trim().length === 0) {
-    return NextResponse.json(
-      { error: "Field 'activity' must be a non-empty string" },
-      { status: 400 }
-    );
-  }
-
-  if (activity.length > MAX_ACTIVITY_LENGTH) {
-    return NextResponse.json(
-      { error: `Field 'activity' must not exceed ${MAX_ACTIVITY_LENGTH} characters` },
-      { status: 400 }
-    );
+  const parsedActivities = parseActivities(activities);
+  if (typeof parsedActivities === "string") {
+    return NextResponse.json({ error: parsedActivities }, { status: 400 });
   }
 
   if (!isForecastData(forecast)) {
@@ -84,10 +121,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const result = await getRecommendation(activity, forecast);
-    return NextResponse.json(result);
+    const result = await getRecommendations(parsedActivities, forecast);
+    if (result.type === "batch") {
+      return NextResponse.json({ results: result.results });
+    }
+    return NextResponse.json({ type: "raw", text: result.text });
   } catch (error) {
-    console.error("getRecommendation failed:", error);
+    console.error("getRecommendations failed:", error);
     return NextResponse.json(
       { error: "AI временно недоступен, попробуйте позже" },
       { status: 502 }
