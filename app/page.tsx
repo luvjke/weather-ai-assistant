@@ -107,7 +107,7 @@ export default function Home() {
         style={{ backgroundImage: skyLayers.top }}
       />
 
-      <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-8 px-5 py-8 sm:px-8 sm:py-12">
+      <div className="mx-auto flex min-h-full max-w-5xl flex-col gap-8 px-5 py-8 sm:px-8 sm:py-12">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <p className="font-data text-xs uppercase tracking-[0.2em] text-[var(--glass-fg-muted)]">
             ° ассистент по погоде
@@ -118,7 +118,7 @@ export default function Home() {
         </header>
 
         {forecastError && (
-          <p className="glass-panel rounded-2xl px-4 py-3 text-sm">{forecastError}</p>
+          <p className="glass-panel max-w-2xl rounded-2xl px-4 py-3 text-sm">{forecastError}</p>
         )}
         {isLoadingForecast && (
           <p className="font-data text-sm text-[var(--glass-fg-muted)]">Загружаю прогноз…</p>
@@ -126,7 +126,7 @@ export default function Home() {
 
         {city && forecast && now && (
           <>
-            <section className="space-y-1">
+            <section className="max-w-2xl space-y-1">
               <h1 className="font-display text-5xl font-medium leading-[1.05] sm:text-7xl">
                 {city.name}
               </h1>
@@ -138,9 +138,7 @@ export default function Home() {
               </p>
             </section>
 
-            <WeeklyForecast forecast={forecast} highlightedSlot={recommendation} />
-
-            <section className="space-y-3">
+            <section className="max-w-2xl space-y-3">
               <p className="font-display text-lg italic text-[var(--glass-fg-muted)]">
                 Что хотите сделать?
               </p>
@@ -155,6 +153,8 @@ export default function Home() {
                 loading={isLoadingRecommendation}
               />
             </section>
+
+            <WeeklyForecast forecast={forecast} highlightedSlot={recommendation} />
           </>
         )}
       </div>

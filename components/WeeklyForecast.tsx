@@ -3,7 +3,7 @@ import { getSkyState, isLightColor, type Daypart, type SkyCondition } from "@/li
 import { describeWeatherCode } from "@/lib/weatherCodes";
 import type { ForecastData, Recommendation } from "@/types";
 
-type HighlightedSlot = Pick<Recommendation, "day" | "startTime" | "endTime">;
+type HighlightedSlot = Recommendation;
 
 interface WeeklyForecastProps {
   forecast: ForecastData;
@@ -187,15 +187,25 @@ export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProp
                 {showHighlight && (
                   <div
                     data-testid={`highlight-${day.date}`}
-                    className="pointer-events-none absolute inset-y-0 z-10 rounded-full"
-                    style={{
-                      left: `${highlightLeft}%`,
-                      width: `${highlightWidth}%`,
-                      background: "color-mix(in srgb, var(--accent-solar) 45%, transparent)",
-                      boxShadow:
-                        "0 0 12px 2px color-mix(in srgb, var(--accent-solar) 60%, transparent)",
-                    }}
-                  />
+                    title={`${formatDayLabel(highlightedSlot!.day)}, ${highlightedSlot!.startTime}–${highlightedSlot!.endTime} · ${highlightedSlot!.reasoning}`}
+                    className="absolute inset-y-0 z-10 cursor-help"
+                    style={{ left: `${highlightLeft}%`, width: `${highlightWidth}%` }}
+                  >
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background: "color-mix(in srgb, var(--accent-solar) 16%, transparent)",
+                      }}
+                    />
+                    <div
+                      className="absolute inset-x-0 bottom-0 h-1.5 rounded-full"
+                      style={{
+                        background: "var(--accent-solar)",
+                        boxShadow:
+                          "0 0 8px 2px color-mix(in srgb, var(--accent-solar) 70%, transparent)",
+                      }}
+                    />
+                  </div>
                 )}
                 {day.segments.map((segment) => {
                   const Icon = getSkyIcon(segment.condition, segment.daypart);

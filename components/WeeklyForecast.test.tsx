@@ -91,7 +91,12 @@ describe("WeeklyForecast", () => {
     render(
       <WeeklyForecast
         forecast={forecast}
-        highlightedSlot={{ day: "2026-07-01", startTime: "15:00", endTime: "16:00" }}
+        highlightedSlot={{
+          day: "2026-07-01",
+          startTime: "15:00",
+          endTime: "16:00",
+          reasoning: "Тепло и без осадков",
+        }}
       />
     );
 
@@ -100,11 +105,34 @@ describe("WeeklyForecast", () => {
     expect(parseFloat(highlight.style.width)).toBeCloseTo(4.1667, 1);
   });
 
+  it("shows a tooltip on the highlight with the day, time range, and AI reasoning", () => {
+    render(
+      <WeeklyForecast
+        forecast={forecast}
+        highlightedSlot={{
+          day: "2026-07-01",
+          startTime: "15:00",
+          endTime: "16:00",
+          reasoning: "Тепло и без осадков",
+        }}
+      />
+    );
+
+    const highlight = screen.getByTestId("highlight-2026-07-01");
+    expect(highlight.getAttribute("title")).toContain("15:00–16:00");
+    expect(highlight.getAttribute("title")).toContain("Тепло и без осадков");
+  });
+
   it("does not render a highlight for days that are not recommended", () => {
     render(
       <WeeklyForecast
         forecast={forecast}
-        highlightedSlot={{ day: "2026-07-01", startTime: "15:00", endTime: "16:00" }}
+        highlightedSlot={{
+          day: "2026-07-01",
+          startTime: "15:00",
+          endTime: "16:00",
+          reasoning: "Тепло и без осадков",
+        }}
       />
     );
 
