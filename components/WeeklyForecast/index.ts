@@ -1,2 +1,2 @@
 export { WeeklyForecast } from "./WeeklyForecast";
-export type { WeeklyForecastProps } from "./WeeklyForecast.props";
+export type { WeeklyForecastProps, HighlightedSlot } from "./WeeklyForecast.props";

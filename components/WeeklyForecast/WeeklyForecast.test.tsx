@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { WeeklyForecast } from "./WeeklyForecast";
+import { ACTIVITY_COLORS } from "@/lib/activityColors";
 import type { ForecastData } from "@/types";
+import type { HighlightedSlot } from "./WeeklyForecast.props";
 
 const forecast: ForecastData = {
   timezone: "Europe/Berlin",
@@ -84,78 +86,106 @@ describe("WeeklyForecast", () => {
     expect(segment.getAttribute("title")).toContain("осадки 70%");
   });
 
-  it("positions the highlight over the recommended hour range", () => {
-    render(
-      <WeeklyForecast
-        forecast={forecast}
-        highlightedSlot={{
-          day: "2026-07-01",
-          startTime: "15:00",
-          endTime: "16:00",
-          reasoning: "Тепло и без осадков",
-        }}
-      />
-    );
+  it("positions a highlight over its recommended hour range", () => {
+    const highlightedSlots: HighlightedSlot[] = [
+      {
+        activityId: "a1",
+        day: "2026-07-01",
+        startTime: "15:00",
+        endTime: "16:00",
+        reasoning: "Тепло и без осадков",
+        colorIndex: 0,
+      },
+    ];
+    render(<WeeklyForecast forecast={forecast} highlightedSlots={highlightedSlots} />);
 
-    const highlight = screen.getByTestId("highlight-2026-07-01");
+    const highlight = screen.getByTestId("highlight-2026-07-01-a1");
     expect(parseFloat(highlight.style.left)).toBeCloseTo(62.5, 1);
     expect(parseFloat(highlight.style.width)).toBeCloseTo(4.1667, 1);
   });
 
   it("shows a tooltip on the highlight with the day, time range, and AI reasoning", () => {
-    render(
-      <WeeklyForecast
-        forecast={forecast}
-        highlightedSlot={{
-          day: "2026-07-01",
-          startTime: "15:00",
-          endTime: "16:00",
-          reasoning: "Тепло и без осадков",
-        }}
-      />
-    );
+    const highlightedSlots: HighlightedSlot[] = [
+      {
+        activityId: "a1",
+        day: "2026-07-01",
+        startTime: "15:00",
+        endTime: "16:00",
+        reasoning: "Тепло и без осадков",
+        colorIndex: 0,
+      },
+    ];
+    render(<WeeklyForecast forecast={forecast} highlightedSlots={highlightedSlots} />);
 
-    const highlight = screen.getByTestId("highlight-2026-07-01");
+    const highlight = screen.getByTestId("highlight-2026-07-01-a1");
     expect(highlight.getAttribute("title")).toContain("15:00–16:00");
     expect(highlight.getAttribute("title")).toContain("Тепло и без осадков");
   });
 
-  it("does not render a highlight for days that are not recommended", () => {
-    render(
-      <WeeklyForecast
-        forecast={forecast}
-        highlightedSlot={{
-          day: "2026-07-01",
-          startTime: "15:00",
-          endTime: "16:00",
-          reasoning: "Тепло и без осадков",
-        }}
-      />
-    );
+  it("renders one highlight per activity scheduled on the same day, each in its own color", () => {
+    const highlightedSlots: HighlightedSlot[] = [
+      {
+        activityId: "a1",
+        day: "2026-07-01",
+        startTime: "15:00",
+        endTime: "16:00",
+        reasoning: "Тепло",
+        colorIndex: 0,
+      },
+      {
+        activityId: "a2",
+        day: "2026-07-01",
+        startTime: "16:00",
+        endTime: "17:00",
+        reasoning: "Сухо",
+        colorIndex: 1,
+      },
+    ];
+    render(<WeeklyForecast forecast={forecast} highlightedSlots={highlightedSlots} />);
 
-    expect(screen.queryByTestId("highlight-2026-07-02")).not.toBeInTheDocument();
+    const first = screen.getByTestId("highlight-2026-07-01-a1");
+    const second = screen.getByTestId("highlight-2026-07-01-a2");
+    expect(first.innerHTML).toContain(ACTIVITY_COLORS[0]);
+    expect(first.innerHTML).not.toContain(ACTIVITY_COLORS[1]);
+    expect(second.innerHTML).toContain(ACTIVITY_COLORS[1]);
   });
 
-  it("does not render any highlight when no slot is recommended", () => {
+  it("does not render a highlight for days that are not recommended", () => {
+    const highlightedSlots: HighlightedSlot[] = [
+      {
+        activityId: "a1",
+        day: "2026-07-01",
+        startTime: "15:00",
+        endTime: "16:00",
+        reasoning: "Тепло и без осадков",
+        colorIndex: 0,
+      },
+    ];
+    render(<WeeklyForecast forecast={forecast} highlightedSlots={highlightedSlots} />);
+
+    expect(screen.queryByTestId("highlight-2026-07-02-a1")).not.toBeInTheDocument();
+  });
+
+  it("does not render any highlight when no slots are recommended", () => {
     render(<WeeklyForecast forecast={forecast} />);
 
-    expect(screen.queryByTestId("highlight-2026-07-01")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("highlight-2026-07-01-a1")).not.toBeInTheDocument();
   });
 
   it("marks the whole recommended day, not just the hour range", () => {
-    render(
-      <WeeklyForecast
-        forecast={forecast}
-        highlightedSlot={{
-          day: "2026-07-01",
-          startTime: "15:00",
-          endTime: "16:00",
-          reasoning: "Тепло и без осадков",
-        }}
-      />
-    );
+    const highlightedSlots: HighlightedSlot[] = [
+      {
+        activityId: "a1",
+        day: "2026-07-01",
+        startTime: "15:00",
+        endTime: "16:00",
+        reasoning: "Тепло и без осадков",
+        colorIndex: 0,
+      },
+    ];
+    render(<WeeklyForecast forecast={forecast} highlightedSlots={highlightedSlots} />);
 
-    expect(screen.getByTestId("recommended-day-2026-07-01")).toHaveClass("ring-storm");
+    expect(screen.getByTestId("recommended-day-2026-07-01")).toHaveClass("ring-highlight");
     expect(screen.queryByTestId("recommended-day-2026-07-02")).not.toBeInTheDocument();
   });
 });

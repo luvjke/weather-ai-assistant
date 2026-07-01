@@ -1,11 +1,12 @@
 import { Droplets } from "lucide-react";
 import { formatDayLabel, isLightColor } from "@/lib/sky";
 import { getSkyIcon } from "@/lib/skyIcon";
+import { ACTIVITY_COLORS } from "@/lib/activityColors";
 import type { WeeklyForecastProps } from "./WeeklyForecast.props";
 import { HOUR_TICKS } from "./constants";
 import { groupByDay, parseHourFraction } from "./utils";
 
-export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProps) {
+export function WeeklyForecast({ forecast, highlightedSlots = [] }: WeeklyForecastProps) {
   const days = groupByDay(forecast);
 
   return (
@@ -16,16 +17,8 @@ export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProp
         );
         const DayIcon = getSkyIcon(dominant.condition, dominant.daypart);
 
-        const showHighlight = highlightedSlot?.day === day.date;
-        const highlightLeft = showHighlight
-          ? (parseHourFraction(highlightedSlot!.startTime) / 24) * 100
-          : 0;
-        const highlightWidth = showHighlight
-          ? ((parseHourFraction(highlightedSlot!.endTime) -
-              parseHourFraction(highlightedSlot!.startTime)) /
-              24) *
-            100
-          : 0;
+        const dayHighlights = highlightedSlots.filter((slot) => slot.day === day.date);
+        const showHighlight = dayHighlights.length > 0;
 
         return (
           <div
@@ -33,20 +26,13 @@ export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProp
             data-testid={showHighlight ? `recommended-day-${day.date}` : undefined}
             className={
               "flex flex-col gap-2 rounded-xl p-2 -m-2 sm:flex-row sm:items-center sm:gap-4" +
-              (showHighlight ? " ring-storm" : "")
+              (showHighlight ? " ring-highlight" : "")
             }
           >
             <div className="flex shrink-0 items-center justify-between gap-2 sm:w-24 sm:flex-col sm:items-start sm:gap-1">
               <div className="flex items-center gap-1.5">
-                <DayIcon className={showHighlight ? "text-storm h-4 w-4" : "h-4 w-4 text-muted"} />
-                <span
-                  className={
-                    "font-body text-sm font-medium capitalize" +
-                    (showHighlight ? " text-storm" : "")
-                  }
-                >
-                  {day.label}
-                </span>
+                <DayIcon className="h-4 w-4 text-muted" />
+                <span className="font-body text-sm font-medium capitalize">{day.label}</span>
               </div>
               <span className="font-data text-muted text-xs">
                 {Math.round(day.min)}–{Math.round(day.max)}°
@@ -55,29 +41,36 @@ export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProp
 
             <div className="flex-1">
               <div className="relative flex h-16 gap-px overflow-hidden rounded-lg">
-                {showHighlight && (
-                  <div
-                    data-testid={`highlight-${day.date}`}
-                    title={`${formatDayLabel(highlightedSlot!.day)}, ${highlightedSlot!.startTime}–${highlightedSlot!.endTime} · ${highlightedSlot!.reasoning}`}
-                    className="absolute inset-y-0 z-10 cursor-help"
-                    style={{ left: `${highlightLeft}%`, width: `${highlightWidth}%` }}
-                  >
+                {dayHighlights.map((slot) => {
+                  const color = ACTIVITY_COLORS[slot.colorIndex];
+                  const left = (parseHourFraction(slot.startTime) / 24) * 100;
+                  const width =
+                    ((parseHourFraction(slot.endTime) - parseHourFraction(slot.startTime)) /
+                      24) *
+                    100;
+
+                  return (
                     <div
-                      className="absolute inset-0"
-                      style={{
-                        background: "color-mix(in srgb, var(--accent-storm) 20%, transparent)",
-                      }}
-                    />
-                    <div
-                      className="absolute inset-x-0 bottom-0 h-1.5 rounded-full"
-                      style={{
-                        background: "var(--accent-storm)",
-                        boxShadow:
-                          "0 0 8px 2px color-mix(in srgb, var(--accent-storm) 70%, transparent)",
-                      }}
-                    />
-                  </div>
-                )}
+                      key={slot.activityId}
+                      data-testid={`highlight-${day.date}-${slot.activityId}`}
+                      title={`${formatDayLabel(slot.day)}, ${slot.startTime}–${slot.endTime} · ${slot.reasoning}`}
+                      className="absolute inset-y-0 z-10 cursor-help"
+                      style={{ left: `${left}%`, width: `${width}%` }}
+                    >
+                      <div
+                        className="absolute inset-0"
+                        style={{ background: `color-mix(in srgb, ${color} 20%, transparent)` }}
+                      />
+                      <div
+                        className="absolute inset-x-0 bottom-0 h-1.5 rounded-full"
+                        style={{
+                          background: color,
+                          boxShadow: `0 0 8px 2px color-mix(in srgb, ${color} 70%, transparent)`,
+                        }}
+                      />
+                    </div>
+                  );
+                })}
                 {day.segments.map((segment) => {
                   const Icon = getSkyIcon(segment.condition, segment.daypart);
                   const widthPercent = ((segment.endHour - segment.startHour) / 24) * 100;

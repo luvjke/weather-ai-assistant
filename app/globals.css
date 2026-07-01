@@ -2,7 +2,6 @@
 
 :root {
   --accent-solar: #ffb457;
-  --accent-storm: #7c5cff;
 }
 
 /* Glass tint buckets: swapped at runtime via data-glass on the panel root,
@@ -74,13 +73,9 @@ body {
   border-color: var(--glass-border);
 }
 
-.text-storm {
-  color: var(--accent-storm);
-}
-
-.ring-storm {
-  background: color-mix(in srgb, var(--accent-storm) 10%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-storm) 50%, transparent);
+.ring-highlight {
+  background: color-mix(in srgb, var(--glass-fg) 6%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--glass-fg) 30%, transparent);
 }
 
 ::selection {
