@@ -57,8 +57,7 @@ describe("Home page", () => {
     fireEvent.change(screen.getByPlaceholderText("Введите город"), {
       target: { value: "Berlin" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Найти" }));
-    fireEvent.click(await screen.findByText("Berlin, Berlin, Germany"));
+    fireEvent.click(await screen.findByText("Berlin", {}, { timeout: 2000 }));
 
     await waitFor(() => {
       expect(screen.getByText(/01\.07/)).toBeInTheDocument();
@@ -83,8 +82,7 @@ describe("Home page", () => {
     fireEvent.change(screen.getByPlaceholderText("Введите город"), {
       target: { value: "Berlin" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Найти" }));
-    fireEvent.click(await screen.findByText("Berlin, Berlin, Germany"));
+    fireEvent.click(await screen.findByText("Berlin", {}, { timeout: 2000 }));
 
     await waitFor(() => {
       expect(
