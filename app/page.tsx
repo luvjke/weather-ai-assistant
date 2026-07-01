@@ -107,7 +107,7 @@ export default function Home() {
         style={{ backgroundImage: skyLayers.top }}
       />
 
-      <div className="mx-auto flex min-h-full max-w-5xl flex-col gap-8 px-5 py-8 sm:px-8 sm:py-12">
+      <div className="mx-auto flex min-h-full max-w-7xl flex-col gap-8 px-5 py-8 sm:px-8 sm:py-12">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <p className="font-data text-xs uppercase tracking-[0.2em] text-muted">
             ° ассистент по погоде
@@ -126,7 +126,7 @@ export default function Home() {
 
         {city && forecast && now && (
           <>
-            <section className="max-w-2xl space-y-1">
+            <section className="space-y-1">
               <h1 className="font-display text-heading text-4xl font-semibold leading-[1.1] sm:text-6xl">
                 {city.name}
               </h1>
@@ -138,23 +138,28 @@ export default function Home() {
               </p>
             </section>
 
-            <section className="max-w-2xl space-y-3">
-              <p className="font-display text-lg font-medium text-muted">
-                Что хотите сделать?
-              </p>
-              <ActivityForm
-                onSubmit={handleActivitySubmit}
-                disabled={isLoadingRecommendation}
-              />
-              <RecommendationCard
-                recommendation={recommendation}
-                rawText={recommendationRawText}
-                error={recommendationError}
-                loading={isLoadingRecommendation}
-              />
-            </section>
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[480px_minmax(0,1fr)]">
+              <section className="space-y-3">
+                <p className="font-display text-lg font-medium text-muted">
+                  Что хотите сделать?
+                </p>
+                <ActivityForm
+                  onSubmit={handleActivitySubmit}
+                  disabled={isLoadingRecommendation}
+                />
+                <RecommendationCard
+                  recommendation={recommendation}
+                  rawText={recommendationRawText}
+                  error={recommendationError}
+                  loading={isLoadingRecommendation}
+                  forecast={forecast}
+                />
+              </section>
 
-            <WeeklyForecast forecast={forecast} highlightedSlot={recommendation} />
+              <div className="border-glass lg:border-l lg:pl-8">
+                <WeeklyForecast forecast={forecast} highlightedSlot={recommendation} />
+              </div>
+            </div>
           </>
         )}
       </div>

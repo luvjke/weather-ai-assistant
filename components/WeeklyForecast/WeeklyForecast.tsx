@@ -1,5 +1,12 @@
-import { Cloud, CloudLightning, CloudRain, CloudSnow, Droplets, Moon, Sun } from "lucide-react";
-import { getSkyState, isLightColor, type Daypart, type SkyCondition } from "@/lib/sky";
+import { Droplets } from "lucide-react";
+import {
+  formatDayLabel,
+  getSkyState,
+  isLightColor,
+  type Daypart,
+  type SkyCondition,
+} from "@/lib/sky";
+import { getSkyIcon } from "@/lib/skyIcon";
 import { describeWeatherCode } from "@/lib/weatherCodes";
 import type { ForecastData } from "@/types";
 import type { WeeklyForecastProps } from "./WeeklyForecast.props";
@@ -34,32 +41,6 @@ interface DayGroup {
 }
 
 const HOUR_TICKS = [0, 6, 12, 18];
-
-const SKY_ICONS: Record<SkyCondition, typeof Sun> = {
-  clear: Sun,
-  cloudy: Cloud,
-  rain: CloudRain,
-  snow: CloudSnow,
-  storm: CloudLightning,
-};
-
-function getSkyIcon(condition: SkyCondition, daypart: Daypart) {
-  if (condition === "clear" && daypart === "night") {
-    return Moon;
-  }
-  return SKY_ICONS[condition];
-}
-
-function formatDayLabel(date: string): string {
-  const parsed = new Date(`${date}T00:00:00`);
-  return new Intl.DateTimeFormat("ru-RU", {
-    weekday: "short",
-    day: "2-digit",
-    month: "2-digit",
-  })
-    .format(parsed)
-    .replace(",", "");
-}
 
 function buildSegments(hours: HourPoint[]): Segment[] {
   interface Accumulator extends Omit<Segment, "avgPrecip"> {
@@ -164,12 +145,23 @@ export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProp
         return (
           <div
             key={day.date}
-            className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4"
+            data-testid={showHighlight ? `recommended-day-${day.date}` : undefined}
+            className={
+              "flex flex-col gap-2 rounded-xl p-2 -m-2 sm:flex-row sm:items-center sm:gap-4" +
+              (showHighlight ? " ring-storm" : "")
+            }
           >
             <div className="flex shrink-0 items-center justify-between gap-2 sm:w-24 sm:flex-col sm:items-start sm:gap-1">
               <div className="flex items-center gap-1.5">
-                <DayIcon className="h-4 w-4 text-muted" />
-                <span className="font-body text-sm font-medium capitalize">{day.label}</span>
+                <DayIcon className={showHighlight ? "text-storm h-4 w-4" : "h-4 w-4 text-muted"} />
+                <span
+                  className={
+                    "font-body text-sm font-medium capitalize" +
+                    (showHighlight ? " text-storm" : "")
+                  }
+                >
+                  {day.label}
+                </span>
               </div>
               <span className="font-data text-muted text-xs">
                 {Math.round(day.min)}–{Math.round(day.max)}°
@@ -188,15 +180,15 @@ export function WeeklyForecast({ forecast, highlightedSlot }: WeeklyForecastProp
                     <div
                       className="absolute inset-0"
                       style={{
-                        background: "color-mix(in srgb, var(--accent-solar) 16%, transparent)",
+                        background: "color-mix(in srgb, var(--accent-storm) 20%, transparent)",
                       }}
                     />
                     <div
                       className="absolute inset-x-0 bottom-0 h-1.5 rounded-full"
                       style={{
-                        background: "var(--accent-solar)",
+                        background: "var(--accent-storm)",
                         boxShadow:
-                          "0 0 8px 2px color-mix(in srgb, var(--accent-solar) 70%, transparent)",
+                          "0 0 8px 2px color-mix(in srgb, var(--accent-storm) 70%, transparent)",
                       }}
                     />
                   </div>

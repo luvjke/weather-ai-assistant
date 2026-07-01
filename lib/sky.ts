@@ -113,6 +113,17 @@ export function getLocalTimeLabel(timezone: string, date: Date = new Date()): st
   }).format(date);
 }
 
+export function formatDayLabel(date: string): string {
+  const parsed = new Date(`${date}T00:00:00`);
+  return new Intl.DateTimeFormat("ru-RU", {
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+  })
+    .format(parsed)
+    .replace(",", "");
+}
+
 export function findNearestHourIndex(
   times: string[],
   timezone: string,

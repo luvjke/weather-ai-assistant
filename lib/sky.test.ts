@@ -6,6 +6,7 @@ import {
   findNearestHourIndex,
   isLightColor,
   getLocalTimeLabel,
+  formatDayLabel,
 } from "./sky";
 
 describe("getSkyCondition", () => {
@@ -80,6 +81,12 @@ describe("getLocalTimeLabel", () => {
     const date = new Date("2026-07-01T13:37:00Z");
 
     expect(getLocalTimeLabel("Europe/Berlin", date)).toBe("15:37");
+  });
+});
+
+describe("formatDayLabel", () => {
+  it("formats a date as a short weekday plus day.month", () => {
+    expect(formatDayLabel("2026-07-01")).toContain("01.07");
   });
 });
 

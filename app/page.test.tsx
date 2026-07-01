@@ -69,7 +69,7 @@ describe("Home page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Подобрать время" }));
 
     await waitFor(() => {
-      expect(screen.getByText("2026-07-01, 15:00–16:00")).toBeInTheDocument();
+      expect(screen.getByText(/15:00–16:00/)).toBeInTheDocument();
     });
   });
 

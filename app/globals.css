@@ -70,6 +70,19 @@ body {
   border-color: color-mix(in srgb, var(--accent-solar) 60%, transparent);
 }
 
+.border-glass {
+  border-color: var(--glass-border);
+}
+
+.text-storm {
+  color: var(--accent-storm);
+}
+
+.ring-storm {
+  background: color-mix(in srgb, var(--accent-storm) 10%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-storm) 50%, transparent);
+}
+
 ::selection {
   background: var(--accent-solar);
   color: #14151a;

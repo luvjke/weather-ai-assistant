@@ -144,4 +144,21 @@ describe("WeeklyForecast", () => {
 
     expect(screen.queryByTestId("highlight-2026-07-01")).not.toBeInTheDocument();
   });
+
+  it("marks the whole recommended day, not just the hour range", () => {
+    render(
+      <WeeklyForecast
+        forecast={forecast}
+        highlightedSlot={{
+          day: "2026-07-01",
+          startTime: "15:00",
+          endTime: "16:00",
+          reasoning: "Тепло и без осадков",
+        }}
+      />
+    );
+
+    expect(screen.getByTestId("recommended-day-2026-07-01")).toHaveClass("ring-storm");
+    expect(screen.queryByTestId("recommended-day-2026-07-02")).not.toBeInTheDocument();
+  });
 });
