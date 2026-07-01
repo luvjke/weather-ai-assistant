@@ -1,0 +1,41 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+
+interface ActivityFormProps {
+  onSubmit: (activity: string) => void;
+  disabled?: boolean;
+}
+
+export function ActivityForm({ onSubmit, disabled = false }: ActivityFormProps) {
+  const [activity, setActivity] = useState("");
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const trimmed = activity.trim();
+    if (trimmed.length === 0) {
+      return;
+    }
+    onSubmit(trimmed);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex gap-2">
+      <input
+        type="text"
+        value={activity}
+        onChange={(event) => setActivity(event.target.value)}
+        placeholder="Что хотите сделать? Например: покататься на велосипеде"
+        className="flex-1 rounded border border-gray-300 px-3 py-2"
+        disabled={disabled}
+      />
+      <button
+        type="submit"
+        disabled={disabled || activity.trim().length === 0}
+        className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+      >
+        Подобрать время
+      </button>
+    </form>
+  );
+}
