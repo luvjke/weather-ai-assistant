@@ -20,3 +20,14 @@ export interface ForecastData {
   timezone: string;
   hourly: HourlyForecast;
 }
+
+export interface Recommendation {
+  day: string;
+  startTime: string;
+  endTime: string;
+  reasoning: string;
+}
+
+export type RecommendationResult =
+  | { type: "structured"; recommendation: Recommendation }
+  | { type: "raw"; text: string };
