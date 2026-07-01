@@ -22,13 +22,6 @@ describe("WeeklyForecast", () => {
     expect(screen.getByText(/02\.07/)).toBeInTheDocument();
   });
 
-  it("renders an hour swatch for every hourly data point, with an accessible tooltip", () => {
-    render(<WeeklyForecast forecast={forecast} />);
-
-    const swatch = screen.getByTestId("hour-2026-07-01T15:00");
-    expect(swatch).toHaveAttribute("title", "15:00 · 23° · преимущественно ясно");
-  });
-
   it("shows the min/max temperature for each day", () => {
     render(<WeeklyForecast forecast={forecast} />);
 
@@ -36,19 +29,65 @@ describe("WeeklyForecast", () => {
     expect(screen.getByText("19–19°")).toBeInTheDocument();
   });
 
-  it("highlights the recommended slot", () => {
-    render(
-      <WeeklyForecast
-        forecast={forecast}
-        highlightedSlot={{ day: "2026-07-01", startTime: "15:00", endTime: "16:00" }}
-      />
-    );
+  it("splits a day into segments whenever the sky condition changes", () => {
+    render(<WeeklyForecast forecast={forecast} />);
 
-    expect(screen.getByTestId("hour-2026-07-01T15:00")).toHaveClass("swatch-highlighted");
-    expect(screen.getByTestId("hour-2026-07-01T16:00")).not.toHaveClass("swatch-highlighted");
+    expect(screen.getByTestId("segment-2026-07-01-15")).toBeInTheDocument();
+    expect(screen.getByTestId("segment-2026-07-01-16")).toBeInTheDocument();
   });
 
-  it("does not highlight hours on other days", () => {
+  it("merges consecutive hours with the same condition into one segment", () => {
+    const sameCondition: ForecastData = {
+      timezone: "Europe/Berlin",
+      hourly: {
+        time: ["2026-07-01T08:00", "2026-07-01T09:00", "2026-07-01T10:00"],
+        temperature: [10, 11, 12],
+        precipitationProbability: [0, 0, 0],
+        windSpeed: [5, 5, 5],
+        weatherCode: [0, 0, 0],
+      },
+    };
+    render(<WeeklyForecast forecast={sameCondition} />);
+
+    expect(screen.getByTestId("segment-2026-07-01-8")).toBeInTheDocument();
+    expect(screen.queryByTestId("segment-2026-07-01-9")).not.toBeInTheDocument();
+  });
+
+  it("renders a weather icon inside each segment", () => {
+    render(<WeeklyForecast forecast={forecast} />);
+
+    const segment = screen.getByTestId("segment-2026-07-01-15");
+    expect(segment.querySelector("svg")).toBeTruthy();
+  });
+
+  it("shows a tooltip with the time range, condition, and temperature", () => {
+    render(<WeeklyForecast forecast={forecast} />);
+
+    const segment = screen.getByTestId("segment-2026-07-01-15");
+    expect(segment).toHaveAttribute(
+      "title",
+      "15:00–16:00 · преимущественно ясно · 23–23°"
+    );
+  });
+
+  it("adds a precipitation note to the tooltip when significant", () => {
+    const rainy: ForecastData = {
+      timezone: "Europe/Berlin",
+      hourly: {
+        time: ["2026-07-01T15:00"],
+        temperature: [18],
+        precipitationProbability: [70],
+        windSpeed: [10],
+        weatherCode: [63],
+      },
+    };
+    render(<WeeklyForecast forecast={rainy} />);
+
+    const segment = screen.getByTestId("segment-2026-07-01-15");
+    expect(segment.getAttribute("title")).toContain("осадки 70%");
+  });
+
+  it("positions the highlight over the recommended hour range", () => {
     render(
       <WeeklyForecast
         forecast={forecast}
@@ -56,6 +95,25 @@ describe("WeeklyForecast", () => {
       />
     );
 
-    expect(screen.getByTestId("hour-2026-07-02T15:00")).not.toHaveClass("swatch-highlighted");
+    const highlight = screen.getByTestId("highlight-2026-07-01");
+    expect(parseFloat(highlight.style.left)).toBeCloseTo(62.5, 1);
+    expect(parseFloat(highlight.style.width)).toBeCloseTo(4.1667, 1);
+  });
+
+  it("does not render a highlight for days that are not recommended", () => {
+    render(
+      <WeeklyForecast
+        forecast={forecast}
+        highlightedSlot={{ day: "2026-07-01", startTime: "15:00", endTime: "16:00" }}
+      />
+    );
+
+    expect(screen.queryByTestId("highlight-2026-07-02")).not.toBeInTheDocument();
+  });
+
+  it("does not render any highlight when no slot is recommended", () => {
+    render(<WeeklyForecast forecast={forecast} />);
+
+    expect(screen.queryByTestId("highlight-2026-07-01")).not.toBeInTheDocument();
   });
 });

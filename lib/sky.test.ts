@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { getSkyCondition, getDaypart, getSkyState, findNearestHourIndex } from "./sky";
+import {
+  getSkyCondition,
+  getDaypart,
+  getSkyState,
+  findNearestHourIndex,
+  isLightColor,
+} from "./sky";
 
 describe("getSkyCondition", () => {
   it("groups WMO codes into named conditions", () => {
@@ -49,6 +55,16 @@ describe("getSkyState", () => {
 
     expect(state.daypart).toBe("night");
     expect(state.glassTint).toBe("dark");
+  });
+});
+
+describe("isLightColor", () => {
+  it("treats near-white colors as light", () => {
+    expect(isLightColor("#eaf6ff")).toBe(true);
+  });
+
+  it("treats near-black colors as dark", () => {
+    expect(isLightColor("#050814")).toBe(false);
   });
 });
 

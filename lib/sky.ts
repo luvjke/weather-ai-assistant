@@ -75,6 +75,11 @@ function hexLuminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** Whether a hex color is light enough that dark foreground content reads better on it. */
+export function isLightColor(hex: string): boolean {
+  return hexLuminance(hex) > 0.45;
+}
+
 export function getSkyState(weatherCode: number, hour: number): SkyState {
   const condition = getSkyCondition(weatherCode);
   const daypart = getDaypart(hour);

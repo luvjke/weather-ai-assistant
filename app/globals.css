@@ -45,8 +45,8 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-solar);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-solar) 70%, transparent);
 }
 
 .glass-panel {
@@ -56,6 +56,19 @@ body {
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
   box-shadow: 0 8px 32px var(--glass-shadow);
+}
+
+/* Plain text inputs have no border-radius of their own, so a ring drawn on
+   the input reads as a stray rectangle inside a rounded pill. Move the
+   focus ring to the pill container instead, matching its own radius. */
+.glass-panel input:focus-visible {
+  box-shadow: none;
+}
+
+.glass-panel:has(input:focus-visible) {
+  box-shadow:
+    0 8px 32px var(--glass-shadow),
+    0 0 0 2px color-mix(in srgb, var(--accent-solar) 70%, transparent);
 }
 
 .sky-layer {
@@ -102,10 +115,4 @@ body {
   .recommendation-glow {
     animation: none;
   }
-}
-
-.swatch-highlighted {
-  outline: 2px solid var(--accent-solar);
-  outline-offset: 1px;
-  transform: scaleY(1.4);
 }
