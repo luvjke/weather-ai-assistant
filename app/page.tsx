@@ -163,6 +163,7 @@ export default function Home() {
     setResults(null);
     setRawFallbackText(null);
     setRecommendationError(null);
+    setIsLoadingRecommendations(false);
     setIsLoadingForecast(true);
     try {
       const data = await getForecast(selectedCity);
