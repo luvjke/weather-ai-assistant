@@ -1,4 +1,7 @@
+import type { Activity } from "@/types";
+
 export interface ActivityFormProps {
-  onSubmit: (activity: string) => void;
+  activities: Activity[];
+  onChange: (activities: Activity[]) => void;
   disabled?: boolean;
 }
