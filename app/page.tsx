@@ -5,13 +5,16 @@ import { Loader2 } from "lucide-react";
 import { CitySearch } from "@/components/CitySearch";
 import { WeeklyForecast } from "@/components/WeeklyForecast";
 import { ActivityForm } from "@/components/ActivityForm";
-import { RecommendationCard } from "@/components/RecommendationCard";
+import { RecommendationList } from "@/components/RecommendationList";
 import { getForecast, searchCity } from "@/lib/openMeteo";
 import { describeWeatherCode } from "@/lib/weatherCodes";
 import { getSkyState, getLocalHour, getLocalTimeLabel, findNearestHourIndex } from "@/lib/sky";
-import type { City, ForecastData, Recommendation, RecommendationResult } from "@/types";
+import { useDebounce } from "@/lib/useDebounce";
+import type { Activity, ActivityRecommendationResult, City, ForecastData } from "@/types";
+import type { HighlightedSlot } from "@/components/WeeklyForecast";
 
 const DEFAULT_GRADIENT = "linear-gradient(180deg, #2a3a68 0%, #6b5a8f 55%, #c98a72 100%)";
+const RECOMMEND_DEBOUNCE_MS = 500;
 
 export default function Home() {
   const [city, setCity] = useState<City | null>(null);
@@ -19,10 +22,13 @@ export default function Home() {
   const [forecastError, setForecastError] = useState<string | null>(null);
   const [isLoadingForecast, setIsLoadingForecast] = useState(false);
 
-  const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
-  const [recommendationRawText, setRecommendationRawText] = useState<string | null>(null);
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [results, setResults] = useState<ActivityRecommendationResult[] | null>(null);
+  const [rawFallbackText, setRawFallbackText] = useState<string | null>(null);
   const [recommendationError, setRecommendationError] = useState<string | null>(null);
-  const [isLoadingRecommendation, setIsLoadingRecommendation] = useState(false);
+  const [isLoadingRecommendations, setIsLoadingRecommendations] = useState(false);
+
+  const debouncedActivities = useDebounce(activities, RECOMMEND_DEBOUNCE_MS);
 
   const now = useMemo(() => {
     if (!city || !forecast) return null;
@@ -46,6 +52,33 @@ export default function Home() {
 
   const glassTint = skyState?.glassTint ?? "dark";
 
+  // Masks stale results/errors from a previous fetch once there's nothing
+  // left to recommend for (forecast cleared or activity list emptied),
+  // rather than resetting that state from inside an effect.
+  const hasActiveActivities = forecast !== null && debouncedActivities.length > 0;
+  const visibleResults = hasActiveActivities ? results : null;
+  const visibleRawFallbackText = hasActiveActivities ? rawFallbackText : null;
+  const visibleRecommendationError = hasActiveActivities ? recommendationError : null;
+
+  const highlightedSlots: HighlightedSlot[] = useMemo(() => {
+    if (!visibleResults) return [];
+    return visibleResults.flatMap((result) => {
+      if (result.type !== "structured") return [];
+      const activity = activities.find((candidate) => candidate.id === result.activityId);
+      if (!activity) return [];
+      return [
+        {
+          activityId: result.activityId,
+          day: result.recommendation.day,
+          startTime: result.recommendation.startTime,
+          endTime: result.recommendation.endTime,
+          reasoning: result.recommendation.reasoning,
+          colorIndex: activity.colorIndex,
+        },
+      ];
+    });
+  }, [visibleResults, activities]);
+
   // Load a default city on first mount, without touching CitySearch's own
   // input — it stays empty until the user actually searches.
   useEffect(() => {
@@ -63,12 +96,72 @@ export default function Home() {
     };
   }, []);
 
+  // Auto-recomputes the schedule whenever the activity list settles after an
+  // add/remove. A stale in-flight request is ignored if a newer list
+  // supersedes it before it resolves.
+  useEffect(() => {
+    if (!forecast || debouncedActivities.length === 0) {
+      // Nothing to fetch — visibleResults/visibleRecommendationError already
+      // mask any stale state from a previous fetch while this holds.
+      return;
+    }
+
+    let ignore = false;
+
+    async function fetchRecommendations() {
+      setIsLoadingRecommendations(true);
+      setRecommendationError(null);
+      try {
+        const response = await fetch("/api/recommend", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            activities: debouncedActivities.map(({ id, text }) => ({ id, text })),
+            forecast,
+          }),
+        });
+        const data = await response.json();
+        if (ignore) return;
+        if (!response.ok) {
+          setRecommendationError(data.error ?? "AI временно недоступен, попробуйте позже");
+          setResults(null);
+          setRawFallbackText(null);
+          return;
+        }
+        if ("results" in data) {
+          setResults(data.results as ActivityRecommendationResult[]);
+          setRawFallbackText(null);
+        } else {
+          setResults(null);
+          setRawFallbackText(data.text as string);
+        }
+      } catch {
+        if (!ignore) {
+          setRecommendationError("AI временно недоступен, попробуйте позже");
+          setResults(null);
+          setRawFallbackText(null);
+        }
+      } finally {
+        if (!ignore) {
+          setIsLoadingRecommendations(false);
+        }
+      }
+    }
+
+    fetchRecommendations();
+
+    return () => {
+      ignore = true;
+    };
+  }, [debouncedActivities, forecast]);
+
   async function handleCitySelect(selectedCity: City) {
     setCity(selectedCity);
     setForecast(null);
     setForecastError(null);
-    setRecommendation(null);
-    setRecommendationRawText(null);
+    setActivities([]);
+    setResults(null);
+    setRawFallbackText(null);
     setRecommendationError(null);
     setIsLoadingForecast(true);
     try {
@@ -78,38 +171,6 @@ export default function Home() {
       setForecastError("Не удалось загрузить прогноз погоды. Попробуйте ещё раз.");
     } finally {
       setIsLoadingForecast(false);
-    }
-  }
-
-  async function handleActivitySubmit(activity: string) {
-    if (!forecast) {
-      return;
-    }
-    setRecommendation(null);
-    setRecommendationRawText(null);
-    setRecommendationError(null);
-    setIsLoadingRecommendation(true);
-    try {
-      const response = await fetch("/api/recommend", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ activity, forecast }),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        setRecommendationError(data.error ?? "AI временно недоступен, попробуйте позже");
-        return;
-      }
-      const result = data as RecommendationResult;
-      if (result.type === "structured") {
-        setRecommendation(result.recommendation);
-      } else {
-        setRecommendationRawText(result.text);
-      }
-    } catch {
-      setRecommendationError("AI временно недоступен, попробуйте позже");
-    } finally {
-      setIsLoadingRecommendation(false);
     }
   }
 
@@ -159,18 +220,23 @@ export default function Home() {
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[480px_minmax(0,1fr)]">
               <section className="space-y-3">
                 <p className="font-display text-lg font-medium text-muted">Что хотите сделать?</p>
-                <ActivityForm onSubmit={handleActivitySubmit} disabled={isLoadingRecommendation} />
-                <RecommendationCard
-                  recommendation={recommendation}
-                  rawText={recommendationRawText}
-                  error={recommendationError}
-                  loading={isLoadingRecommendation}
+                <ActivityForm activities={activities} onChange={setActivities} />
+                {visibleRecommendationError && (
+                  <p className="glass-panel rounded-2xl px-4 py-3 text-sm">
+                    {visibleRecommendationError}
+                  </p>
+                )}
+                <RecommendationList
+                  activities={activities}
+                  results={visibleResults}
+                  rawFallbackText={visibleRawFallbackText}
+                  loading={isLoadingRecommendations}
                   forecast={forecast}
                 />
               </section>
 
               <div className="border-glass lg:border-l lg:pl-8">
-                <WeeklyForecast forecast={forecast} highlightedSlot={recommendation} />
+                <WeeklyForecast forecast={forecast} highlightedSlots={highlightedSlots} />
               </div>
             </div>
           </>
