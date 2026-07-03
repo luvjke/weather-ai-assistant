@@ -1,21 +1,5 @@
-import type { City, ForecastData } from "@/types";
-
-const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
-const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
-
-interface GeocodingResult {
-  id: number;
-  name: string;
-  latitude: number;
-  longitude: number;
-  country: string;
-  admin1?: string;
-  timezone: string;
-}
-
-interface GeocodingResponse {
-  results?: GeocodingResult[];
-}
+import { FORECAST_URL, GEOCODING_URL } from "@/lib/constants";
+import type { City, ForecastData, ForecastResponse, GeocodingResponse } from "@/lib/types";
 
 export async function searchCity(query: string): Promise<City[]> {
   const trimmed = query.trim();
@@ -48,17 +32,6 @@ export async function searchCity(query: string): Promise<City[]> {
     longitude: result.longitude,
     timezone: result.timezone,
   }));
-}
-
-interface ForecastResponse {
-  timezone: string;
-  hourly: {
-    time: string[];
-    temperature_2m: number[];
-    precipitation_probability: number[];
-    weathercode: number[];
-    windspeed_10m: number[];
-  };
 }
 
 export async function getForecast(city: City): Promise<ForecastData> {

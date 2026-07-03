@@ -1,21 +1,5 @@
-export type SkyCondition = "clear" | "cloudy" | "rain" | "snow" | "storm";
-export type Daypart = "dawn" | "day" | "dusk" | "night";
-
-export interface SkyState {
-  condition: SkyCondition;
-  daypart: Daypart;
-  gradient: string;
-  glassTint: "light" | "dark";
-  swatchColor: string;
-}
-
-const CONDITION_GROUPS: Record<SkyCondition, number[]> = {
-  clear: [0, 1],
-  cloudy: [2, 3, 45, 48],
-  rain: [51, 53, 55, 61, 63, 65, 80, 81, 82],
-  snow: [71, 73, 75],
-  storm: [95, 96, 99],
-};
+import { CONDITION_GROUPS, SKY_STOPS } from "@/lib/constants";
+import type { Daypart, SkyCondition, SkyState } from "@/lib/types";
 
 export function getSkyCondition(weatherCode: number): SkyCondition {
   for (const condition of Object.keys(CONDITION_GROUPS) as SkyCondition[]) {
@@ -32,39 +16,6 @@ export function getDaypart(hour: number): Daypart {
   if (hour >= 17 && hour < 21) return "dusk";
   return "night";
 }
-
-const SKY_STOPS: Record<SkyCondition, Record<Daypart, { from: string; to: string }>> = {
-  clear: {
-    dawn: { from: "#2b3a63", to: "#ffb37a" },
-    day: { from: "#3f8fd6", to: "#eaf6ff" },
-    dusk: { from: "#2a3a68", to: "#ff8a5c" },
-    night: { from: "#050814", to: "#1c2454" },
-  },
-  cloudy: {
-    dawn: { from: "#3a3f4d", to: "#d9a98c" },
-    day: { from: "#7c8797", to: "#d6dae0" },
-    dusk: { from: "#33394a", to: "#c98a72" },
-    night: { from: "#14161c", to: "#2c2f3a" },
-  },
-  rain: {
-    dawn: { from: "#2b3540", to: "#7c6a6a" },
-    day: { from: "#3c4a55", to: "#8a9aa1" },
-    dusk: { from: "#232b33", to: "#6b5a5f" },
-    night: { from: "#0a0f13", to: "#202a31" },
-  },
-  snow: {
-    dawn: { from: "#4a5b70", to: "#f2c9b0" },
-    day: { from: "#aecbdb", to: "#ffffff" },
-    dusk: { from: "#3a4a5f", to: "#e3a98d" },
-    night: { from: "#1b2430", to: "#4a6070" },
-  },
-  storm: {
-    dawn: { from: "#241a35", to: "#ff8a5c" },
-    day: { from: "#241a35", to: "#5b3f74" },
-    dusk: { from: "#1a1224", to: "#6a3f5c" },
-    night: { from: "#0d0714", to: "#1f1430" },
-  },
-};
 
 function hexLuminance(hex: string): number {
   const value = hex.replace("#", "");

@@ -1,7 +1,6 @@
-import { getSkyState, type Daypart, type SkyCondition } from "@/lib/sky";
+import { formatDayLabel, getSkyState } from "@/lib/sky";
 import { describeWeatherCode } from "@/lib/weatherCodes";
-import type { ForecastData } from "@/types";
-import { formatDayLabel } from "@/lib/sky";
+import type { Daypart, ForecastData, SkyCondition } from "@/lib/types";
 
 export interface HourPoint {
   time: string;

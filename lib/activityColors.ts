@@ -1,12 +1,5 @@
-import type { Activity } from "@/types";
-
-export const ACTIVITY_COLORS: string[] = [
-  "#7c5cff",
-  "#ffb457",
-  "#2dd4bf",
-  "#ff6b9d",
-  "#38bdf8",
-];
+import { ACTIVITY_COLORS } from "@/lib/constants";
+import type { Activity } from "@/lib/types";
 
 export function pickColorIndex(activities: Activity[]): number {
   const used = new Set(activities.map((activity) => activity.colorIndex));

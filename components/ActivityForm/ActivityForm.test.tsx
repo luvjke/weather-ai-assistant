@@ -1,9 +1,17 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import { ActivityForm } from "./ActivityForm";
-import type { Activity } from "@/types";
+import type { Activity } from "@/lib/types";
 
 describe("ActivityForm", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("disables the add button while the input is empty", () => {
     render(<ActivityForm activities={[]} onChange={() => {}} />);
 
@@ -92,5 +100,53 @@ describe("ActivityForm", () => {
 
     expect(screen.getByPlaceholderText(/Что хотите сделать/)).toBeDisabled();
     expect(screen.getByRole("button", { name: "Добавить" })).toBeDisabled();
+  });
+
+  it("blocks adding another activity for 15 seconds after a successful add", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<ActivityForm activities={[]} onChange={onChange} />);
+
+    fireEvent.change(screen.getByPlaceholderText(/Что хотите сделать/), {
+      target: { value: "покататься на велосипеде" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Добавить" }));
+
+    const added = onChange.mock.calls[0][0] as Activity[];
+    rerender(<ActivityForm activities={added} onChange={onChange} />);
+
+    expect(screen.getByPlaceholderText(/Что хотите сделать/)).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Добавить" })).toBeDisabled();
+    expect(screen.getByText("Следующее дело можно будет добавить через 15 с")).toBeInTheDocument();
+  });
+
+  it("counts the cooldown down and re-enables adding after 15 seconds", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<ActivityForm activities={[]} onChange={onChange} />);
+
+    fireEvent.change(screen.getByPlaceholderText(/Что хотите сделать/), {
+      target: { value: "покататься на велосипеде" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Добавить" }));
+
+    const added = onChange.mock.calls[0][0] as Activity[];
+    rerender(<ActivityForm activities={added} onChange={onChange} />);
+
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.getByText("Следующее дело можно будет добавить через 10 с")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Добавить" })).toBeDisabled();
+
+    act(() => {
+      vi.advanceTimersByTime(10000);
+    });
+    expect(
+      screen.queryByText(/Следующее дело можно будет добавить/)
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText(/Что хотите сделать/), {
+      target: { value: "сходить в магазин" },
+    });
+    expect(screen.getByRole("button", { name: "Добавить" })).toBeEnabled();
   });
 });

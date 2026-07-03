@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { RecommendationCard } from "./RecommendationCard";
-import type { ForecastData } from "@/types";
+import type { ForecastData } from "@/lib/types";
 
 const forecast: ForecastData = {
   timezone: "Europe/Berlin",

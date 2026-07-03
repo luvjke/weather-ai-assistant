@@ -1,25 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { MAX_ACTIVITIES, MAX_ACTIVITY_LENGTH, MAX_HOURLY_ENTRIES } from "@/lib/constants";
 import { getRecommendations } from "@/lib/groq";
-import type { ForecastData } from "@/types";
-
-interface RecommendRequestBody {
-  activities?: unknown;
-  forecast?: unknown;
-}
-
-interface ActivityInput {
-  id?: unknown;
-  text?: unknown;
-}
-
-interface ValidActivity {
-  id: string;
-  text: string;
-}
-
-const MAX_ACTIVITY_LENGTH = 500;
-const MAX_ACTIVITIES = 5;
-const MAX_HOURLY_ENTRIES = 200;
+import type {
+  ActivityInput,
+  ForecastData,
+  RecommendRequestBody,
+  ValidActivity,
+} from "@/lib/types";
 
 function isForecastData(value: unknown): value is ForecastData {
   if (typeof value !== "object" || value === null) {

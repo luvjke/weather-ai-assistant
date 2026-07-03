@@ -1,5 +1,5 @@
 import { Cloud, CloudLightning, CloudRain, CloudSnow, Moon, Sun } from "lucide-react";
-import type { Daypart, SkyCondition } from "@/lib/sky";
+import type { Daypart, SkyCondition } from "@/lib/types";
 
 const SKY_ICONS: Record<SkyCondition, typeof Sun> = {
   clear: Sun,

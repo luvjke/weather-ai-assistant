@@ -1,4 +1,4 @@
-import type { ForecastData, Recommendation } from "@/types";
+import type { ForecastData, Recommendation } from "@/lib/types";
 
 export interface RecommendationCardProps {
   activityText: string;

@@ -1,9 +1,8 @@
 import { Droplets } from "lucide-react";
 import { formatDayLabel, isLightColor } from "@/lib/sky";
 import { getSkyIcon } from "@/lib/skyIcon";
-import { ACTIVITY_COLORS } from "@/lib/activityColors";
+import { ACTIVITY_COLORS, HOUR_TICKS } from "@/lib/constants";
 import type { WeeklyForecastProps } from "./WeeklyForecast.props";
-import { HOUR_TICKS } from "./constants";
 import { groupByDay, parseHourFraction } from "./utils";
 
 export function WeeklyForecast({ forecast, highlightedSlots = [] }: WeeklyForecastProps) {

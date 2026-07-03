@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { ACTIVITY_COLORS, pickColorIndex } from "./activityColors";
-import type { Activity } from "@/types";
+import { pickColorIndex } from "./activityColors";
+import { ACTIVITY_COLORS } from "@/lib/constants";
+import type { Activity } from "@/lib/types";
 
 describe("ACTIVITY_COLORS", () => {
   it("has exactly 5 colors", () => {

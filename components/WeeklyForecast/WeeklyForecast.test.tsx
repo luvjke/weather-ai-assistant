@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { WeeklyForecast } from "./WeeklyForecast";
-import { ACTIVITY_COLORS } from "@/lib/activityColors";
-import type { ForecastData } from "@/types";
+import { ACTIVITY_COLORS } from "@/lib/constants";
+import type { ForecastData } from "@/lib/types";
 import type { HighlightedSlot } from "./WeeklyForecast.props";
 
 const forecast: ForecastData = {

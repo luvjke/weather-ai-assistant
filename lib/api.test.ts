@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { searchCity, getForecast } from "./openMeteo";
-import type { City } from "@/types";
+import { searchCity, getForecast } from "./api";
+import type { City } from "@/lib/types";
 
 describe("searchCity", () => {
   beforeEach(() => {

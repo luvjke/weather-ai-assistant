@@ -6,11 +6,11 @@ import { CitySearch } from "@/components/CitySearch";
 import { WeeklyForecast } from "@/components/WeeklyForecast";
 import { ActivityForm } from "@/components/ActivityForm";
 import { RecommendationList } from "@/components/RecommendationList";
-import { getForecast, searchCity } from "@/lib/openMeteo";
+import { getForecast, searchCity } from "@/lib/api";
 import { describeWeatherCode } from "@/lib/weatherCodes";
 import { getSkyState, getLocalHour, getLocalTimeLabel, findNearestHourIndex } from "@/lib/sky";
 import { useDebounce } from "@/lib/useDebounce";
-import type { Activity, ActivityRecommendationResult, City, ForecastData } from "@/types";
+import type { Activity, ActivityRecommendationResult, City, ForecastData } from "@/lib/types";
 import type { HighlightedSlot } from "@/components/WeeklyForecast";
 
 const DEFAULT_GRADIENT = "linear-gradient(180deg, #2a3a68 0%, #6b5a8f 55%, #c98a72 100%)";

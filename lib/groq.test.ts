@@ -7,7 +7,7 @@ import {
   parseBatchRecommendations,
   getRecommendations,
 } from "./groq";
-import type { ForecastData } from "@/types";
+import type { ForecastData } from "@/lib/types";
 
 describe("formatForecastForPrompt", () => {
   it("formats each hour as a readable line", () => {

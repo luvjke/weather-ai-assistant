@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "./route";
 import * as groq from "@/lib/groq";
-import type { ForecastData } from "@/types";
+import type { ForecastData } from "@/lib/types";
 
 vi.mock("@/lib/groq", () => ({
   getRecommendations: vi.fn(),

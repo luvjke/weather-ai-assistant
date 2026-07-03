@@ -1,4 +1,4 @@
-import type { Activity, ActivityRecommendationResult, ForecastData } from "@/types";
+import type { Activity, ActivityRecommendationResult, ForecastData } from "@/lib/types";
 
 export interface RecommendationListProps {
   activities: Activity[];

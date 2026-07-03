@@ -1,4 +1,4 @@
-import type { ForecastData } from "@/types";
+import type { ForecastData } from "@/lib/types";
 
 export interface HighlightedSlot {
   activityId: string;

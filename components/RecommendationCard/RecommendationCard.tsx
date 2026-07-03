@@ -3,7 +3,7 @@ import { Droplets, Loader2 } from "lucide-react";
 import { formatDayLabel, getSkyCondition, getDaypart } from "@/lib/sky";
 import { getSkyIcon } from "@/lib/skyIcon";
 import { describeWeatherCode } from "@/lib/weatherCodes";
-import { ACTIVITY_COLORS } from "@/lib/activityColors";
+import { ACTIVITY_COLORS } from "@/lib/constants";
 import type { RecommendationCardProps } from "./RecommendationCard.props";
 import { findSlotWeather, type SlotWeather } from "./utils";
 

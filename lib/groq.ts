@@ -1,13 +1,12 @@
+import { GROQ_MODEL, GROQ_URL } from "@/lib/constants";
 import { describeWeatherCode } from "@/lib/weatherCodes";
 import type {
   ActivityRecommendationResult,
   ForecastData,
+  GroqResponse,
   Recommendation,
   RecommendBatchResult,
-} from "@/types";
-
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_MODEL = "llama-3.3-70b-versatile";
+} from "@/lib/types";
 
 export function formatForecastForPrompt(forecast: ForecastData): string {
   const { time, temperature, precipitationProbability, windSpeed, weatherCode } = forecast.hourly;
@@ -124,10 +123,6 @@ export function parseBatchRecommendations(
     }
     return { activityId, type: "structured", recommendation };
   });
-}
-
-interface GroqResponse {
-  choices: { message: { content: string } }[];
 }
 
 export async function getRecommendations(

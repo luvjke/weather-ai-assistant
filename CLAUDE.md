@@ -18,6 +18,7 @@ Next.js 16 (App Router), React 19, TypeScript 5, Tailwind CSS v4. Weather data f
 
 ## Conventions
 
+- **Shared constants, types, and network requests live in `lib/constants.ts`, `lib/types.ts`, and `lib/api.ts`** respectively — not scattered across the modules that use them. `lib/api.ts` holds only the client-safe Open-Meteo requests (`searchCity`, `getForecast`); the Groq request stays in `lib/groq.ts` alongside its prompt-building/parsing helpers so `GROQ_API_KEY` reading isn't relocated into a file that client components also import (see the boundary above). Component-level `.props.ts` files still keep their own prop types inline rather than moving them to `lib/types.ts`.
 - **Components live in their own folder**: `components/ComponentName/` containing `ComponentName.tsx`, `ComponentName.props.ts`, `ComponentName.test.tsx`, and an `index.ts` that re-exports the component (and its props type). Consumers import from `@/components/ComponentName` — that path resolves to `index.ts` automatically, so the folder's internal layout never leaks into import statements elsewhere.
 - **Props types live in `ComponentName.props.ts`**, not inline in the component file. The component imports its props type from `./ComponentName.props`.
 - **All imports use the `@/` alias** (configured in `tsconfig.json`) for anything outside the current folder. Only same-folder siblings (e.g. a component importing its own `.props` file) use relative `./` imports.

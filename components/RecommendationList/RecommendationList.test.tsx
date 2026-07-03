@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { RecommendationList } from "./RecommendationList";
-import type { Activity, ActivityRecommendationResult } from "@/types";
+import type { Activity, ActivityRecommendationResult } from "@/lib/types";
 
 const activities: Activity[] = [
   { id: "a1", text: "покататься на велосипеде", colorIndex: 0 },

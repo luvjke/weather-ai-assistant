@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import Home from "./page";
-import * as openMeteo from "@/lib/openMeteo";
-import type { City, ForecastData, Recommendation } from "@/types";
+import * as api from "@/lib/api";
+import type { City, ForecastData, Recommendation } from "@/lib/types";
 
-vi.mock("@/lib/openMeteo", () => ({
+vi.mock("@/lib/api", () => ({
   searchCity: vi.fn(),
   getForecast: vi.fn(),
 }));
@@ -43,7 +43,7 @@ const forecast: ForecastData = {
 /** The app searches "Москва" on mount to load a default city — tests that
  * don't care about that flow keep it a no-op by only resolving other queries. */
 function mockSearchOnlyFor(query: string, results: City[]) {
-  vi.mocked(openMeteo.searchCity).mockImplementation((q: string) =>
+  vi.mocked(api.searchCity).mockImplementation((q: string) =>
     Promise.resolve(q === query ? results : [])
   );
 }
@@ -95,7 +95,7 @@ describe("Home page", () => {
 
   it("shows an error when the forecast fails to load", async () => {
     mockSearchOnlyFor("Berlin", [berlin]);
-    vi.mocked(openMeteo.getForecast).mockRejectedValue(new Error("network down"));
+    vi.mocked(api.getForecast).mockRejectedValue(new Error("network down"));
 
     render(<Home />);
 
@@ -113,7 +113,7 @@ describe("Home page", () => {
 
   it("loads Moscow as the default city on mount without prefilling the search input", async () => {
     mockSearchOnlyFor("Москва", [moscow]);
-    vi.mocked(openMeteo.getForecast).mockResolvedValue(forecast);
+    vi.mocked(api.getForecast).mockResolvedValue(forecast);
 
     render(<Home />);
 
@@ -125,7 +125,7 @@ describe("Home page", () => {
 
   it("shows a recommendation after adding an activity", async () => {
     mockSearchOnlyFor("Berlin", [berlin]);
-    vi.mocked(openMeteo.getForecast).mockResolvedValue(forecast);
+    vi.mocked(api.getForecast).mockResolvedValue(forecast);
     mockRecommendEcho(() => ({
       day: "2026-07-01",
       startTime: "15:00",
@@ -148,7 +148,7 @@ describe("Home page", () => {
 
   it("schedules multiple activities and shows a recommendation for each", async () => {
     mockSearchOnlyFor("Berlin", [berlin]);
-    vi.mocked(openMeteo.getForecast).mockResolvedValue(forecast);
+    vi.mocked(api.getForecast).mockResolvedValue(forecast);
     mockRecommendEcho((_id, index) => ({
       day: "2026-07-01",
       startTime: index === 0 ? "15:00" : "17:00",
@@ -179,7 +179,7 @@ describe("Home page", () => {
 
   it("clears the activity list when the city changes", async () => {
     mockSearchOnlyFor("Berlin", [berlin]);
-    vi.mocked(openMeteo.getForecast).mockResolvedValue(forecast);
+    vi.mocked(api.getForecast).mockResolvedValue(forecast);
     mockRecommendEcho(() => ({
       day: "2026-07-01",
       startTime: "15:00",

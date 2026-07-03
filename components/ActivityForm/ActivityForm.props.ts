@@ -1,4 +1,4 @@
-import type { Activity } from "@/types";
+import type { Activity } from "@/lib/types";
 
 export interface ActivityFormProps {
   activities: Activity[];
